@@ -418,7 +418,7 @@ export function Navbar({
           {/* 右侧：小鸡页面外链悬浮球（对称设计） */}
           <div className="pointer-events-auto w-14 h-14 shrink-0">
             <LiquidCapsuleItem
-              href="https://nodeget-dashboard.123906.xyz/chicken/"
+              href="https://alice.123906.xyz/chicken/"
               className="w-14 h-14 p-0 rounded-full flex items-center justify-center active:scale-95 transition-all group"
             >
               <div
