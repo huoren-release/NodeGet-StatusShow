@@ -1,6 +1,3 @@
-import { useEffect, useRef, useState, useId } from 'react'
-import { Badge } from './ui/badge'
-import { Progress } from './ui/progress'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table'
 import { Flag } from './Flag'
 import { StatusDot } from './StatusDot'
@@ -14,222 +11,23 @@ interface Props {
   onOpen?: (uuid: string) => void
 }
 
-/* =========================================================
- * Liquid Glass Normal Map 生成器（收窄边缘反射环带）
- * ========================================================= */
-const normalMapCache = new Map<string, string>()
-
-function generateCapsuleNormalMap(width: number, height: number, radius: number) {
-  if (typeof document === 'undefined') return ''
-
-  const maxTextureSize = 256
-  const ratio = Math.min(1, maxTextureSize / Math.max(width, height))
-  const canvasWidth = Math.max(32, Math.round(width * ratio))
-  const canvasHeight = Math.max(32, Math.round(height * ratio))
-  const canvasRadius = Math.min(radius * ratio, canvasWidth / 2, canvasHeight / 2)
-
-  const cacheKey = `${canvasWidth}:${canvasHeight}:${Math.round(canvasRadius)}`
-  const cached = normalMapCache.get(cacheKey)
-  if (cached) return cached
-
-  const canvas = document.createElement('canvas')
-  canvas.width = canvasWidth
-  canvas.height = canvasHeight
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return ''
-
-  const imageData = ctx.createImageData(canvasWidth, canvasHeight)
-  const data = imageData.data
-
-  const halfW = canvasWidth / 2
-  const halfH = canvasHeight / 2
-  const bX = Math.max(halfW - canvasRadius, 0)
-  const bY = Math.max(halfH - canvasRadius, 0)
-
-  const bevelWidth = Math.max(canvasRadius * 0.38, 4)
-
-  for (let y = 0; y < canvasHeight; y++) {
-    for (let x = 0; x < canvasWidth; x++) {
-      const px = x - halfW
-      const py = y - halfH
-
-      // 1. SDF 计算
-      const qx = Math.abs(px) - bX
-      const qy = Math.abs(py) - bY
-      const maxQx = Math.max(qx, 0)
-      const maxQy = Math.max(qy, 0)
-      const outsideDist = Math.sqrt(maxQx * maxQx + maxQy * maxQy)
-      const insideDist = Math.min(Math.max(qx, qy), 0)
-      const d = outsideDist + insideDist - canvasRadius
-
-      let offsetX = 0
-      let offsetY = 0
-
-      if (d <= 0) {
-        const distToEdge = -d
-
-        const len = Math.sqrt(maxQx * maxQx + maxQy * maxQy)
-        let nx = 0
-        let ny = 0
-
-        if (len > 0.001) {
-          nx = (maxQx / len) * Math.sign(px)
-          ny = (maxQy / len) * Math.sign(py)
-        } else {
-          nx = Math.abs(px) > Math.abs(py) ? Math.sign(px) : 0
-          ny = Math.abs(py) >= Math.abs(px) ? Math.sign(py) : 0
-        }
-
-        if (distToEdge < bevelWidth) {
-          const factor = distToEdge / bevelWidth
-          const reflectionCurve = Math.pow(1 - factor, 1.4)
-          const reflectionStrength = 1.45 * reflectionCurve
-
-          offsetX = -nx * reflectionStrength
-          offsetY = -ny * reflectionStrength
-        } else {
-          const concaveX = (px / halfW) * 0.22
-          const concaveY = (py / halfH) * 0.22
-
-          offsetX = concaveX
-          offsetY = concaveY
-        }
-      }
-
-      const rVal = Math.min(Math.max(Math.round(128 + offsetX * 127), 0), 255)
-      const gVal = Math.min(Math.max(Math.round(128 + offsetY * 127), 0), 255)
-
-      const index = (y * canvasWidth + x) * 4
-      data[index] = rVal
-      data[index + 1] = gVal
-      data[index + 2] = 128
-      data[index + 3] = 255
-    }
-  }
-
-  ctx.putImageData(imageData, 0, 0)
-  const url = canvas.toDataURL('image/png')
-  normalMapCache.set(cacheKey, url)
-  return url
-}
-
-/* =========================================================
- * 节点表格组件
- * ========================================================= */
 export function NodeTable({ nodes, onOpen }: Props) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const rawId = useId()
-  const filterId = `liquid-lens-${rawId.replace(/[^a-zA-Z0-9-_]/g, '')}`
-  const [mapUrl, setMapUrl] = useState('')
-
-  useEffect(() => {
-    const element = containerRef.current
-    if (!element) return
-
-    let frameId = 0
-    let lastWidth = 0
-    let lastHeight = 0
-
-    const updateMap = () => {
-      cancelAnimationFrame(frameId)
-      frameId = requestAnimationFrame(() => {
-        const rect = element.getBoundingClientRect()
-        const width = Math.round(rect.width)
-        const height = Math.round(rect.height)
-
-        if (width <= 0 || height <= 0) return
-        if (width === lastWidth && height === lastHeight) return
-
-        lastWidth = width
-        lastHeight = height
-
-        // 对应 rounded-3xl 的 24px 圆角
-        const radius = 24
-        const url = generateCapsuleNormalMap(width, height, radius)
-        setMapUrl(url)
-      })
-    }
-
-    updateMap()
-    const resizeObserver = new ResizeObserver(updateMap)
-    resizeObserver.observe(element)
-
-    return () => {
-      cancelAnimationFrame(frameId)
-      resizeObserver.disconnect()
-    }
-  }, [])
-
   return (
-    <div
-      ref={containerRef}
-      className="relative rounded-3xl border border-white/20 dark:border-white/10 bg-slate-900/[0.02] dark:bg-black/[0.18] shadow-sm select-none transition-all duration-300 overflow-hidden"
-      style={{
-        backdropFilter: mapUrl ? `url(#${filterId})` : 'blur(10px)',
-        WebkitBackdropFilter: mapUrl ? `url(#${filterId})` : 'blur(10px)',
-        boxShadow: `
-          inset 0 1px 1px 0 rgba(255, 255, 255, 0.4),
-          inset 0 0 8px 0 rgba(255, 255, 255, 0.04),
-          0 8px 24px -4px rgba(0, 0, 0, 0.06)
-        `,
-        isolation: 'isolate',
-        transform: 'translate3d(0, 0, 0)',
-        WebkitTransform: 'translate3d(0, 0, 0)',
-      }}
-    >
-      <svg
-        aria-hidden="true"
-        width="0"
-        height="0"
-        className="fixed pointer-events-none"
-        style={{
-          position: 'fixed',
-          width: 0,
-          height: 0,
-          overflow: 'hidden',
-          opacity: 0,
-        }}
-      >
-        <defs>
-          <filter
-            id={filterId}
-            x="0%"
-            y="0%"
-            width="100%"
-            height="100%"
-            filterUnits="objectBoundingBox"
-            colorInterpolationFilters="sRGB"
-          >
-            {/* 内置高斯模糊底图，保证磨砂通透感 */}
-            <feGaussianBlur in="SourceGraphic" stdDeviation="4.5" result="blurredBg" />
-            {mapUrl && <feImage href={mapUrl} preserveAspectRatio="none" result="lensMap" />}
-            {mapUrl && (
-              <feDisplacementMap
-                in="blurredBg"
-                in2="lensMap"
-                scale={32}
-                xChannelSelector="R"
-                yChannelSelector="G"
-              />
-            )}
-          </filter>
-        </defs>
-      </svg>
-
-      <div className="relative z-10 w-full overflow-hidden rounded-3xl">
+    <div className="md-card overflow-hidden select-none">
+      <div className="w-full overflow-x-auto">
         <Table>
-          <TableHeader className="bg-slate-900/[0.03] dark:bg-white/[0.04] border-b border-black/10 dark:border-white/10">
+          <TableHeader className="bg-md-surface-container border-b border-md-outline-variant">
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-8 shrink-0" />
-              <TableHead className="text-slate-800 dark:text-slate-200 whitespace-nowrap font-semibold">名称</TableHead>
-              <TableHead className="w-16 min-w-[4rem] text-center text-slate-800 dark:text-slate-200 whitespace-nowrap font-semibold">地区</TableHead>
-              <TableHead className="text-slate-800 dark:text-slate-200 whitespace-nowrap font-semibold">架构</TableHead>
-              <TableHead className="text-slate-800 dark:text-slate-200 whitespace-nowrap font-semibold">CPU</TableHead>
-              <TableHead className="text-slate-800 dark:text-slate-200 whitespace-nowrap font-semibold">内存</TableHead>
-              <TableHead className="text-slate-800 dark:text-slate-200 whitespace-nowrap font-semibold">磁盘</TableHead>
-              <TableHead className="text-slate-800 dark:text-slate-200 whitespace-nowrap font-semibold">下行</TableHead>
-              <TableHead className="text-slate-800 dark:text-slate-200 whitespace-nowrap font-semibold">上行</TableHead>
-              <TableHead className="w-20 min-w-[4.5rem] text-slate-800 dark:text-slate-200 whitespace-nowrap font-semibold">更新</TableHead>
+              <TableHead className="text-md-on-surface-variant whitespace-nowrap font-semibold">名称</TableHead>
+              <TableHead className="w-16 min-w-[4rem] text-center text-md-on-surface-variant whitespace-nowrap font-semibold">地区</TableHead>
+              <TableHead className="text-md-on-surface-variant whitespace-nowrap font-semibold">架构</TableHead>
+              <TableHead className="text-md-on-surface-variant whitespace-nowrap font-semibold">CPU</TableHead>
+              <TableHead className="text-md-on-surface-variant whitespace-nowrap font-semibold">内存</TableHead>
+              <TableHead className="text-md-on-surface-variant whitespace-nowrap font-semibold">磁盘</TableHead>
+              <TableHead className="text-md-on-surface-variant whitespace-nowrap font-semibold">下行</TableHead>
+              <TableHead className="text-md-on-surface-variant whitespace-nowrap font-semibold">上行</TableHead>
+              <TableHead className="w-20 min-w-[4.5rem] text-md-on-surface-variant whitespace-nowrap font-semibold">更新</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -242,21 +40,20 @@ export function NodeTable({ nodes, onOpen }: Props) {
                   key={n.uuid}
                   onClick={() => onOpen?.(n.uuid)}
                   className={cn(
-                    'cursor-pointer transition-colors group border-b border-black/5 dark:border-white/5',
-                    'hover:bg-black/5 dark:hover:bg-white/5',
-                    !n.online && 'opacity-60 grayscale-[0.3]',
+                    'cursor-pointer transition-colors group border-b border-md-outline-variant/50 hover:bg-md-surface-container',
+                    !n.online && 'opacity-60',
                   )}
                 >
                   <TableCell className="shrink-0">
                     <StatusDot online={n.online} />
                   </TableCell>
-                  <TableCell className="font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                  <TableCell className="font-semibold text-md-on-surface whitespace-nowrap">
                     <div className="flex items-center gap-2 min-w-0">
                       {logo && (
                         <img
                           src={logo}
                           alt=""
-                          className="w-4 h-4 shrink-0 object-contain drop-shadow-sm"
+                          className="w-4 h-4 shrink-0 object-contain"
                           loading="lazy"
                         />
                       )}
@@ -265,18 +62,18 @@ export function NodeTable({ nodes, onOpen }: Props) {
                   </TableCell>
                   <TableCell className="text-center whitespace-nowrap min-w-[4rem]">
                     {n.meta?.region ? (
-                      <Flag code={n.meta.region} className="drop-shadow-sm inline-block" />
+                      <Flag code={n.meta.region} className="inline-block" />
                     ) : (
-                      <span className="text-slate-500 dark:text-slate-400 text-sm font-medium">—</span>
+                      <span className="text-md-on-surface-variant text-sm font-medium">—</span>
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     {virt ? (
-                      <Badge variant="outline" className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/50 dark:bg-white/10 border-slate-300/70 dark:border-white/20 text-slate-800 dark:text-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.03)] uppercase tracking-wide font-normal">
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full border border-md-outline-variant text-md-on-surface-variant uppercase tracking-wide font-medium">
                         {virt}
-                      </Badge>
+                      </span>
                     ) : (
-                      <span className="text-slate-500 dark:text-slate-400 font-medium">—</span>
+                      <span className="text-md-on-surface-variant font-medium">—</span>
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
@@ -294,9 +91,9 @@ export function NodeTable({ nodes, onOpen }: Props) {
                       hint={u.diskTotal ? `${bytes(u.diskUsed)} / ${bytes(u.diskTotal)}` : null}
                     />
                   </TableCell>
-                  <TableCell className="font-mono text-slate-800 dark:text-slate-200 whitespace-nowrap font-medium">{bytes(u.netIn || 0)}/s</TableCell>
-                  <TableCell className="font-mono text-slate-800 dark:text-slate-200 whitespace-nowrap font-medium">{bytes(u.netOut || 0)}/s</TableCell>
-                  <TableCell className="font-mono text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap min-w-[4.5rem] font-normal">
+                  <TableCell className="font-mono text-md-on-surface whitespace-nowrap font-medium">{bytes(u.netIn || 0)}/s</TableCell>
+                  <TableCell className="font-mono text-md-on-surface whitespace-nowrap font-medium">{bytes(u.netOut || 0)}/s</TableCell>
+                  <TableCell className="font-mono text-xs text-md-on-surface-variant whitespace-nowrap min-w-[4.5rem] font-normal">
                     {relativeAge(u.ts)}
                   </TableCell>
                 </TableRow>
@@ -310,14 +107,14 @@ export function NodeTable({ nodes, onOpen }: Props) {
 }
 
 function CellBar({ value, hint }: { value: number | undefined; hint?: string | null }) {
+  const pctVal = Math.max(0, Math.min(100, value ?? 0))
+  const fill = pctVal >= 90 ? 'var(--md-error)' : pctVal >= 70 ? 'var(--md-warn)' : 'var(--md-primary)'
   return (
     <div className="flex items-center gap-2 min-w-[120px]" title={hint || ''}>
-      <Progress 
-        value={value} 
-        indicatorClassName="bg-black/25 dark:bg-white/25" 
-        className="flex-1 h-1.5 bg-black/10 dark:bg-white/15 rounded-full overflow-hidden" 
-      />
-      <span className="font-mono text-xs w-12 text-right text-slate-900 dark:text-slate-100 font-semibold">{pct(value)}</span>
+      <div className="md-progress-track flex-1 h-2">
+        <div className="md-progress-fill" style={{ width: `${pctVal}%`, background: fill }} />
+      </div>
+      <span className="font-mono text-xs w-12 text-right text-md-on-surface font-semibold">{pct(value)}</span>
     </div>
   )
 }

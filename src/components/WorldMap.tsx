@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useId } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as echarts from 'echarts'
 import { ChevronRight, Globe } from 'lucide-react'
 import { Flag } from './Flag'
@@ -44,118 +44,6 @@ interface Props {
   onOpen?: (uuid: string) => void
 }
 
-/* =========================================================
- * Liquid Glass Normal Map 生成器（收窄边缘反射环带）
- * ========================================================= */
-const normalMapCache = new Map<string, string>()
-
-function generateCapsuleNormalMap(width: number, height: number, radius: number) {
-  if (typeof document === 'undefined') return ''
-
-  // 内部纹理限宽，优化移动端开销
-  const maxTextureSize = 256
-  const ratio = Math.min(1, maxTextureSize / Math.max(width, height))
-  const canvasWidth = Math.max(32, Math.round(width * ratio))
-  const canvasHeight = Math.max(32, Math.round(height * ratio))
-  const canvasRadius = Math.min(radius * ratio, canvasWidth / 2, canvasHeight / 2)
-
-  const cacheKey = `${canvasWidth}:${canvasHeight}:${Math.round(canvasRadius)}`
-  const cached = normalMapCache.get(cacheKey)
-  if (cached) return cached
-
-  const canvas = document.createElement('canvas')
-  canvas.width = canvasWidth
-  canvas.height = canvasHeight
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return ''
-
-  const imageData = ctx.createImageData(canvasWidth, canvasHeight)
-  const data = imageData.data
-
-  const halfW = canvasWidth / 2
-  const halfH = canvasHeight / 2
-  const bX = Math.max(halfW - canvasRadius, 0)
-  const bY = Math.max(halfH - canvasRadius, 0)
-
-  // 缩小倒角厚度，反射线向外扩，显著缩窄边缘反射盲区
-  const bevelWidth = Math.max(canvasRadius * 0.38, 4)
-
-  for (let y = 0; y < canvasHeight; y++) {
-    for (let x = 0; x < canvasWidth; x++) {
-      const px = x - halfW
-      const py = y - halfH
-
-      // 1. SDF 计算
-      const qx = Math.abs(px) - bX
-      const qy = Math.abs(py) - bY
-      const maxQx = Math.max(qx, 0)
-      const maxQy = Math.max(qy, 0)
-      const outsideDist = Math.sqrt(maxQx * maxQx + maxQy * maxQy)
-      const insideDist = Math.min(Math.max(qx, qy), 0)
-      const d = outsideDist + insideDist - canvasRadius
-
-      let offsetX = 0
-      let offsetY = 0
-
-      if (d <= 0) {
-        const distToEdge = -d
-
-        // 几何法线向量（由中心指向边缘）
-        const len = Math.sqrt(maxQx * maxQx + maxQy * maxQy)
-        let nx = 0
-        let ny = 0
-
-        if (len > 0.001) {
-          nx = (maxQx / len) * Math.sign(px)
-          ny = (maxQy / len) * Math.sign(py)
-        } else {
-          nx = Math.abs(px) > Math.abs(py) ? Math.sign(px) : 0
-          ny = Math.abs(py) >= Math.abs(px) ? Math.sign(py) : 0
-        }
-
-        if (distToEdge < bevelWidth) {
-          // ==========================================
-          // 环形反射区：从外边缘到反射分界线
-          // ==========================================
-          const factor = distToEdge / bevelWidth
-          const reflectionCurve = Math.pow(1 - factor, 1.4)
-          const reflectionStrength = 1.45 * reflectionCurve
-
-          // 向中心内部深度抓取像素，形成反射镜像
-          offsetX = -nx * reflectionStrength
-          offsetY = -ny * reflectionStrength
-        } else {
-          // ==========================================
-          // 凹透镜核心区：反射线以内的中心区域
-          // ==========================================
-          const concaveX = (px / halfW) * 0.22
-          const concaveY = (py / halfH) * 0.22
-
-          offsetX = concaveX
-          offsetY = concaveY
-        }
-      }
-
-      const rVal = Math.min(Math.max(Math.round(128 + offsetX * 127), 0), 255)
-      const gVal = Math.min(Math.max(Math.round(128 + offsetY * 127), 0), 255)
-
-      const index = (y * canvasWidth + x) * 4
-      data[index] = rVal
-      data[index + 1] = gVal
-      data[index + 2] = 128
-      data[index + 3] = 255
-    }
-  }
-
-  ctx.putImageData(imageData, 0, 0)
-  const url = canvas.toDataURL('image/png')
-  normalMapCache.set(cacheKey, url)
-  return url
-}
-
-/* =========================================================
- * 地图加载服务
- * ========================================================= */
 function ensureMap() {
   if (!mapPromise) {
     mapPromise = fetch(GEO_URL)
@@ -180,50 +68,16 @@ function ensureMap() {
 export function WorldMap({ nodes, onOpen }: Props) {
   const [ready, setReady] = useState(false)
   const [selectedA2, setSelectedA2] = useState<string | null>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'))
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<echarts.ECharts | null>(null)
 
-  const rawId = useId()
-  const filterId = `liquid-lens-${rawId.replace(/[^a-zA-Z0-9-_]/g, '')}`
-  const [mapUrl, setMapUrl] = useState('')
-
-  // 尺寸监听与 Normal Map 更新
   useEffect(() => {
-    const element = containerRef.current
-    if (!element) return
-
-    let frameId = 0
-    let lastWidth = 0
-    let lastHeight = 0
-
-    const updateMap = () => {
-      cancelAnimationFrame(frameId)
-      frameId = requestAnimationFrame(() => {
-        const rect = element.getBoundingClientRect()
-        const width = Math.round(rect.width)
-        const height = Math.round(rect.height)
-
-        if (width <= 0 || height <= 0) return
-        if (width === lastWidth && height === lastHeight) return
-
-        lastWidth = width
-        lastHeight = height
-
-        const radius = 24
-        const url = generateCapsuleNormalMap(width, height, radius)
-        setMapUrl(url)
-      })
-    }
-
-    updateMap()
-    const resizeObserver = new ResizeObserver(updateMap)
-    resizeObserver.observe(element)
-
-    return () => {
-      cancelAnimationFrame(frameId)
-      resizeObserver.disconnect()
-    }
+    const mo = new MutationObserver(() =>
+      setIsDark(document.documentElement.classList.contains('dark')),
+    )
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => mo.disconnect()
   }, [])
 
   useEffect(() => {
@@ -281,6 +135,27 @@ export function WorldMap({ nodes, onOpen }: Props) {
 
   const option = useMemo(() => {
     const activeA2List = Array.from(byCountry.keys())
+    const p = isDark
+      ? {
+          land: '#44313a',
+          border: '#1a1115',
+          region: '#5a3d49',
+          regionSelected: '#ff94ba',
+          marker: '#ff94ba',
+          markerOff: '#ffa89e',
+          markerSelected: '#ff94ba',
+          markerBorder: '#1a1115',
+        }
+      : {
+          land: '#d9b4c3',
+          border: '#f4e3ea',
+          region: '#c995ab',
+          regionSelected: '#ad255b',
+          marker: '#ff94ba',
+          markerOff: '#b31414',
+          markerSelected: '#ad255b',
+          markerBorder: '#ffffff',
+        }
 
     const scatterData = activeA2List
       .map(a2 => {
@@ -293,11 +168,15 @@ export function WorldMap({ nodes, onOpen }: Props) {
           name: a2,
           value: [...coord, e.online + e.offline],
           itemStyle: {
-            color: isSelected ? '#2563eb' : '#3b82f6',
-            borderColor: '#ffffff',
+            color: isSelected ? p.markerSelected : e.online > 0 ? p.marker : p.markerOff,
+            borderColor: p.markerBorder,
             borderWidth: isSelected ? 2.5 : 1.5,
             shadowBlur: isSelected ? 16 : 8,
-            shadowColor: isSelected ? 'rgba(37,99,235,0.6)' : 'rgba(59,130,246,0.35)',
+            shadowColor: isSelected
+              ? 'rgba(173,37,91,0.6)'
+              : e.online > 0
+                ? 'rgba(173,37,91,0.35)'
+                : 'rgba(179,20,20,0.35)',
           },
           label: {
             show: false,
@@ -316,22 +195,22 @@ export function WorldMap({ nodes, onOpen }: Props) {
         layoutSize: '105%',
         silent: false,
         itemStyle: {
-          areaColor: 'rgba(59, 130, 246, 0.12)',
-          borderColor: 'rgba(96, 165, 250, 0.4)',
+          areaColor: p.land,
+          borderColor: p.border,
           borderWidth: 0.8,
         },
         emphasis: {
           itemStyle: {
-            areaColor: 'rgba(59, 130, 246, 0.28)',
-            borderColor: '#60a5fa',
+            areaColor: p.region,
+            borderColor: p.regionSelected,
           },
           label: { show: false },
         },
         regions: activeA2List.map(a2 => ({
           name: a2,
           itemStyle: {
-            areaColor: a2 === selectedA2 ? 'rgba(37, 99, 235, 0.35)' : 'rgba(59, 130, 246, 0.22)',
-            borderColor: a2 === selectedA2 ? '#2563eb' : '#60a5fa',
+            areaColor: a2 === selectedA2 ? p.regionSelected : p.region,
+            borderColor: a2 === selectedA2 ? p.regionSelected : p.border,
             borderWidth: a2 === selectedA2 ? 1.5 : 1,
           },
         })),
@@ -351,7 +230,7 @@ export function WorldMap({ nodes, onOpen }: Props) {
         },
       ],
     }
-  }, [byCountry, selectedA2])
+  }, [byCountry, selectedA2, isDark])
 
   useEffect(() => {
     if (!ready || !wrapRef.current) return
@@ -390,104 +269,46 @@ export function WorldMap({ nodes, onOpen }: Props) {
   }, [])
 
   return (
-    <div
-      ref={containerRef}
-      className="relative p-4 sm:p-6 rounded-3xl border border-white/20 dark:border-white/10 bg-slate-900/[0.02] dark:bg-black/[0.18] shadow-sm select-none transition-all duration-300 overflow-hidden"
-      style={{
-        backdropFilter: mapUrl ? `url(#${filterId})` : 'blur(10px)',
-        WebkitBackdropFilter: mapUrl ? `url(#${filterId})` : 'blur(10px)',
-        boxShadow: `
-          inset 0 1px 1px 0 rgba(255, 255, 255, 0.4),
-          inset 0 0 8px 0 rgba(255, 255, 255, 0.04),
-          0 8px 24px -4px rgba(0, 0, 0, 0.06)
-        `,
-        isolation: 'isolate',
-        transform: 'translate3d(0, 0, 0)',
-        WebkitTransform: 'translate3d(0, 0, 0)',
-      }}
-    >
-      <svg
-        aria-hidden="true"
-        width="0"
-        height="0"
-        className="fixed pointer-events-none"
-        style={{
-          position: 'fixed',
-          width: 0,
-          height: 0,
-          overflow: 'hidden',
-          opacity: 0,
-        }}
-      >
-        <defs>
-          <filter
-            id={filterId}
-            x="0%"
-            y="0%"
-            width="100%"
-            height="100%"
-            filterUnits="objectBoundingBox"
-            colorInterpolationFilters="sRGB"
-          >
-            {/* 注入高斯模糊，获得通透磨砂底感 */}
-            <feGaussianBlur in="SourceGraphic" stdDeviation="4.5" result="blurredBg" />
-            {mapUrl && <feImage href={mapUrl} preserveAspectRatio="none" result="lensMap" />}
-            {mapUrl && (
-              <feDisplacementMap
-                in="blurredBg"
-                in2="lensMap"
-                scale={32}
-                xChannelSelector="R"
-                yChannelSelector="G"
-              />
-            )}
-          </filter>
-        </defs>
-      </svg>
-
-      <div className="relative z-10 w-full flex flex-col gap-4">
-        {/* 顶部标题栏 */}
+    <div className="md-card p-4 sm:p-5 select-none">
+      <div className="w-full flex flex-col gap-4">
         <div className="flex items-center justify-between px-1">
-          <div className="text-xs uppercase tracking-wider font-semibold text-slate-800 dark:text-slate-200">
+          <div className="text-xs uppercase tracking-wider font-semibold text-md-on-surface-variant">
             全球节点地理分布
           </div>
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-md-ok">
+            <span className="w-2 h-2 rounded-full bg-md-ok animate-pulse" />
             <span>{totalOnline} / {totalNodes} 节点在线</span>
           </div>
         </div>
 
-        {/* 地图视口 */}
         <div
-          className="relative w-full rounded-2xl border border-white/20 dark:border-white/10 bg-slate-900/[0.02] dark:bg-slate-950/20 overflow-hidden"
-          style={{ aspectRatio: `${MAP_W} / ${MAP_H}` }}
+          className="relative w-full rounded-2xl border border-md-outline-variant/60 overflow-hidden"
+          style={{ aspectRatio: `${MAP_W} / ${MAP_H}`, background: 'var(--md-map-bg)' }}
         >
           <div ref={wrapRef} className="absolute inset-0" />
         </div>
 
-        {/* 下方联动区域抽屉 */}
-        <div className="rounded-2xl p-3.5 sm:p-4 bg-slate-900/[0.02] dark:bg-white/[0.03] border border-white/20 dark:border-white/10 space-y-3 shadow-inner">
-          <div className="flex items-center justify-between pb-2 border-b border-black/10 dark:border-white/10">
+        <div className="md-tonal-box rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-md-outline-variant/60">
             <div className="flex items-center gap-2">
               {activeEntry.a2 === 'ALL' ? (
-                <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                <Globe className="w-4 h-4 text-md-primary shrink-0" />
               ) : (
-                <Flag code={activeEntry.a2} className="shrink-0 drop-shadow-sm" />
+                <Flag code={activeEntry.a2} className="shrink-0" />
               )}
-              <span className="font-semibold text-sm text-slate-900 dark:text-slate-100">
+              <span className="font-semibold text-sm text-md-on-surface">
                 {activeEntry.cname}
               </span>
-              <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+              <span className="text-xs text-md-on-surface-variant font-medium">
                 ({activeEntry.online} 在线{activeEntry.offline > 0 ? ` · ${activeEntry.offline} 离线` : ''})
               </span>
             </div>
-            <div className="text-xs font-mono font-semibold text-slate-900 dark:text-slate-100">
+            <div className="text-xs font-mono font-semibold text-md-on-surface">
               {activeEntry.a2}
             </div>
           </div>
 
-          {/* 节点明细列表 */}
-          <div className="space-y-2 max-h-64 overflow-y-auto overscroll-contain pr-0.5">
+          <div className="space-y-1.5 max-h-64 overflow-y-auto overscroll-contain pr-0.5">
             {activeEntry.nodes.map(n => {
               const u = deriveUsage(n)
               const logo = distroLogo(n)
@@ -496,24 +317,24 @@ export function WorldMap({ nodes, onOpen }: Props) {
                 <div
                   key={n.uuid}
                   onClick={() => onOpen?.(n.uuid)}
-                  className="group flex items-center justify-between p-2.5 rounded-xl bg-white/50 dark:bg-white/5 hover:bg-black/5 dark:hover:bg-white/10 border border-slate-300/60 dark:border-white/10 shadow-xs cursor-pointer transition-all duration-150 active:scale-[0.99]"
+                  className="md-map-row group cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <StatusDot online={n.online} />
-                    {nodeRegion && <Flag code={nodeRegion} className="w-3.5 shrink-0 drop-shadow-xs" />}
+                    {nodeRegion && <Flag code={nodeRegion} className="w-3.5 shrink-0" />}
                     {logo && (
                       <img
                         src={logo}
                         alt=""
-                        className="w-4 h-4 shrink-0 object-contain drop-shadow-sm"
+                        className="w-4 h-4 shrink-0 object-contain"
                         loading="lazy"
                       />
                     )}
                     <div className="min-w-0">
-                      <div className="font-semibold text-xs text-slate-900 dark:text-slate-100 truncate">
+                      <div className="font-semibold text-xs text-md-on-surface truncate">
                         {displayName(n)}
                       </div>
-                      <div className="text-[10px] font-mono text-slate-600 dark:text-slate-400 mt-0.5 font-normal">
+                      <div className="text-[10px] font-mono text-md-on-surface-variant mt-0.5 font-normal">
                         CPU {pct(u.cpu)} · 内存 {pct(u.mem)} · 磁盘 {pct(u.disk)}
                       </div>
                     </div>
@@ -521,14 +342,14 @@ export function WorldMap({ nodes, onOpen }: Props) {
 
                   <div className="flex items-center gap-2 shrink-0 font-mono text-[11px] text-right">
                     <div>
-                      <div className="font-medium text-slate-800 dark:text-slate-200">
+                      <div className="font-medium text-md-on-surface">
                         ↑ {bytes(u.netOut || 0)}/s
                       </div>
-                      <div className="text-[10px] text-slate-600 dark:text-slate-400 font-normal">
+                      <div className="text-[10px] text-md-on-surface-variant font-normal">
                         ↓ {bytes(u.netIn || 0)}/s
                       </div>
                     </div>
-                    <ChevronRight className="h-4 w-4 text-slate-500 group-hover:text-slate-800 dark:group-hover:text-slate-200 group-hover:translate-x-0.5 transition-transform" />
+                    <ChevronRight className="h-4 w-4 text-md-on-surface-variant group-hover:text-md-primary group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </div>
               )

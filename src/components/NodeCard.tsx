@@ -1,241 +1,36 @@
-import { useEffect, useRef, useState, useId } from 'react'
-import { ArrowDown, ArrowUp, Clock, type LucideIcon } from 'lucide-react'
-import { Badge } from './ui/badge'
-import { Progress } from './ui/progress'
+import { ArrowDown, ArrowUp, Clock } from 'lucide-react'
 import { Flag } from './Flag'
-import { StatusDot } from './StatusDot'
 import { bytes, pct, relativeAge, uptime } from '../utils/format'
-import { cpuLabel, deriveUsage, displayName, distroLogo, osLabel, virtLabel } from '../utils/derive'
-import { cn, loadColor } from '../utils/cn'
+import { deriveUsage, displayName, distroLogo, osLabel, virtLabel } from '../utils/derive'
+import { cn } from '../utils/cn'
 import type { Node } from '../types'
-import type { ReactNode } from 'react'
 
-/* =========================================================
- * Liquid Glass Normal Map 生成器（收窄边缘反射环带）
- * ========================================================= */
-const normalMapCache = new Map<string, string>()
-
-function generateCapsuleNormalMap(width: number, height: number, radius: number) {
-  if (typeof document === 'undefined') return ''
-
-  const maxTextureSize = 256
-  const ratio = Math.min(1, maxTextureSize / Math.max(width, height))
-  const canvasWidth = Math.max(32, Math.round(width * ratio))
-  const canvasHeight = Math.max(32, Math.round(height * ratio))
-  const canvasRadius = Math.min(radius * ratio, canvasWidth / 2, canvasHeight / 2)
-
-  const cacheKey = `${canvasWidth}:${canvasHeight}:${Math.round(canvasRadius)}`
-  const cached = normalMapCache.get(cacheKey)
-  if (cached) return cached
-
-  const canvas = document.createElement('canvas')
-  canvas.width = canvasWidth
-  canvas.height = canvasHeight
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return ''
-
-  const imageData = ctx.createImageData(canvasWidth, canvasHeight)
-  const data = imageData.data
-
-  const halfW = canvasWidth / 2
-  const halfH = canvasHeight / 2
-  const bX = Math.max(halfW - canvasRadius, 0)
-  const bY = Math.max(halfH - canvasRadius, 0)
-
-  const bevelWidth = Math.max(canvasRadius * 0.38, 4)
-
-  for (let y = 0; y < canvasHeight; y++) {
-    for (let x = 0; x < canvasWidth; x++) {
-      const px = x - halfW
-      const py = y - halfH
-
-      const qx = Math.abs(px) - bX
-      const qy = Math.abs(py) - bY
-      const maxQx = Math.max(qx, 0)
-      const maxQy = Math.max(qy, 0)
-      const outsideDist = Math.sqrt(maxQx * maxQx + maxQy * maxQy)
-      const insideDist = Math.min(Math.max(qx, qy), 0)
-      const d = outsideDist + insideDist - canvasRadius
-
-      let offsetX = 0
-      let offsetY = 0
-
-      if (d <= 0) {
-        const distToEdge = -d
-
-        const len = Math.sqrt(maxQx * maxQx + maxQy * maxQy)
-        let nx = 0
-        let ny = 0
-
-        if (len > 0.001) {
-          nx = (maxQx / len) * Math.sign(px)
-          ny = (maxQy / len) * Math.sign(py)
-        } else {
-          nx = Math.abs(px) > Math.abs(py) ? Math.sign(px) : 0
-          ny = Math.abs(py) >= Math.abs(px) ? Math.sign(py) : 0
-        }
-
-        if (distToEdge < bevelWidth) {
-          const factor = distToEdge / bevelWidth
-          const reflectionCurve = Math.pow(1 - factor, 1.4)
-          const reflectionStrength = 1.45 * reflectionCurve
-
-          offsetX = -nx * reflectionStrength
-          offsetY = -ny * reflectionStrength
-        } else {
-          const concaveX = (px / halfW) * 0.22
-          const concaveY = (py / halfH) * 0.22
-
-          offsetX = concaveX
-          offsetY = concaveY
-        }
-      }
-
-      const rVal = Math.min(Math.max(Math.round(128 + offsetX * 127), 0), 255)
-      const gVal = Math.min(Math.max(Math.round(128 + offsetY * 127), 0), 255)
-
-      const index = (y * canvasWidth + x) * 4
-      data[index] = rVal
-      data[index + 1] = gVal
-      data[index + 2] = 128
-      data[index + 3] = 255
+function statusStyle(online: boolean) {
+  if (online) {
+    return {
+      bg: 'var(--md-ok-container)',
+      fg: 'var(--md-on-ok-container)',
+      dot: 'var(--md-ok)',
+      label: '在线',
     }
   }
-
-  ctx.putImageData(imageData, 0, 0)
-  const url = canvas.toDataURL('image/png')
-  normalMapCache.set(cacheKey, url)
-  return url
+  return {
+    bg: 'var(--md-error-container)',
+    fg: 'var(--md-on-error-container)',
+    dot: 'var(--md-error)',
+    label: '离线',
+  }
 }
 
-/* =========================================================
- * 液态透镜卡片外壳
- * ========================================================= */
-function LiquidCardItem({
-  children,
-  className = '',
-  style = {},
-}: {
-  children: React.ReactNode
-  className?: string
-  style?: React.CSSProperties
-}) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const rawId = useId()
-  const filterId = `liquid-lens-${rawId.replace(/[^a-zA-Z0-9-_]/g, '')}`
-  const [mapUrl, setMapUrl] = useState('')
-
-  useEffect(() => {
-    const element = containerRef.current
-    if (!element) return
-
-    let frameId = 0
-    let lastWidth = 0
-    let lastHeight = 0
-
-    const updateMap = () => {
-      cancelAnimationFrame(frameId)
-      frameId = requestAnimationFrame(() => {
-        const rect = element.getBoundingClientRect()
-        const width = Math.round(rect.width)
-        const height = Math.round(rect.height)
-
-        if (width <= 0 || height <= 0) return
-        if (width === lastWidth && height === lastHeight) return
-
-        lastWidth = width
-        lastHeight = height
-
-        const radius = 24
-        const url = generateCapsuleNormalMap(width, height, radius)
-        setMapUrl(url)
-      })
-    }
-
-    updateMap()
-    const resizeObserver = new ResizeObserver(updateMap)
-    resizeObserver.observe(element)
-
-    return () => {
-      cancelAnimationFrame(frameId)
-      resizeObserver.disconnect()
-    }
-  }, [])
-
-  const filterElement = (
-    <svg
-      aria-hidden="true"
-      width="0"
-      height="0"
-      className="fixed pointer-events-none"
-      style={{
-        position: 'fixed',
-        width: 0,
-        height: 0,
-        overflow: 'hidden',
-        opacity: 0,
-      }}
-    >
-      <defs>
-        <filter
-          id={filterId}
-          x="0%"
-          y="0%"
-          width="100%"
-          height="100%"
-          filterUnits="objectBoundingBox"
-          colorInterpolationFilters="sRGB"
-        >
-          <feGaussianBlur in="SourceGraphic" stdDeviation="4.5" result="blurredBg" />
-          {mapUrl && <feImage href={mapUrl} preserveAspectRatio="none" result="lensMap" />}
-          {mapUrl && (
-            <feDisplacementMap
-              in="blurredBg"
-              in2="lensMap"
-              scale={32}
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          )}
-        </filter>
-      </defs>
-    </svg>
-  )
-
-  return (
-    <div
-      ref={containerRef}
-      className={`relative border border-white/20 dark:border-white/10 bg-slate-900/[0.02] dark:bg-black/[0.18] transition-all duration-300 overflow-hidden ${className}`}
-      style={{
-        backdropFilter: mapUrl ? `url(#${filterId})` : 'blur(10px)',
-        WebkitBackdropFilter: mapUrl ? `url(#${filterId})` : 'blur(10px)',
-        boxShadow: `
-          inset 0 1px 1px 0 rgba(255, 255, 255, 0.4),
-          inset 0 0 8px 0 rgba(255, 255, 255, 0.04),
-          0 8px 24px -4px rgba(0, 0, 0, 0.06)
-        `,
-        isolation: 'isolate',
-        transform: 'translate3d(0, 0, 0)',
-        WebkitTransform: 'translate3d(0, 0, 0)',
-        ...style,
-      }}
-    >
-      {filterElement}
-      <div className="relative z-10 w-full h-full flex flex-col gap-4">{children}</div>
-    </div>
-  )
-}
-
-/* =========================================================
- * 节点卡片组件
- * ========================================================= */
 export function NodeCard({ node }: { node: Node }) {
   const u = deriveUsage(node)
   const tags = Array.isArray(node.meta?.tags) ? node.meta.tags : []
-  const os = osLabel(node)
+  const os =
+    [node.static?.system?.system_name, node.static?.system?.system_os_version]
+      .filter(Boolean)
+      .join(' ') || osLabel(node)
   const logo = distroLogo(node)
   const virt = virtLabel(node)
-  const cpu = cpuLabel(node)
 
   const limitGb = node.meta?.trafficLimit
   const usedBytes = node.meta?.trafficUsed ?? 0
@@ -245,131 +40,166 @@ export function NodeCard({ node }: { node: Node }) {
   const limitBytes = hasLimit ? limitGb * 1024 * 1024 * 1024 : 0
   const trafficPct = hasLimit ? Math.min(100, Math.max(0, (usedBytes / limitBytes) * 100)) : undefined
 
-  let trafficSub: string | null = null
-  if (hasLimit) {
-    trafficSub = `${bytes(usedBytes)} / ${limitGb} GiB · 每月 ${resetDay} 号重置`
-  } else {
-    trafficSub = `${bytes(usedBytes)} / ∞ (无上限)`
-  }
+  const st = statusStyle(node.online)
+  const cpu = u.cpu
+  const cpuFill = (cpu ?? 0) >= 70 ? 'var(--md-warn)' : 'var(--md-primary)'
+  const trafficMeta = hasLimit ? `${bytes(usedBytes)} / ${limitGb} GiB` : `${bytes(usedBytes)} / ∞`
 
   return (
     <a href={`#${encodeURIComponent(node.uuid)}`} className="block">
-      <LiquidCardItem
+      <article
         className={cn(
-          'p-5 sm:p-6 rounded-3xl transition-all duration-200',
-          'hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.04] hover:scale-[1.01] active:scale-[0.99]',
-          !node.online && 'opacity-60',
+          'md-card md-card-interactive p-5 flex flex-col gap-4 h-full',
+          !node.online && 'opacity-70',
         )}
       >
-        <div className="flex items-center gap-2">
-          <StatusDot online={node.online} />
-          {logo && (
-            <img src={logo} alt="" className="w-5 h-5 shrink-0 object-contain drop-shadow-sm" loading="lazy" />
-          )}
-          <span className="font-bold text-slate-950 dark:text-slate-50 flex-1 min-w-0 truncate tracking-tight text-base" title={displayName(node)}>
-            {displayName(node)}
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden"
+              style={{ background: 'var(--md-surface-container)' }}
+            >
+              {logo ? (
+                <img src={logo} alt="" className="w-6 h-6 object-contain" loading="lazy" />
+              ) : (
+                <Flag code={node.meta?.region} className="w-6" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold truncate text-md-on-surface" title={displayName(node)}>
+                {displayName(node)}
+              </h3>
+              <p className="text-xs truncate mt-0.5 text-md-on-surface-variant">
+                {[os, virt].filter(Boolean).join(' · ') || '—'}
+              </p>
+            </div>
+          </div>
+          <span
+            className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full shrink-0"
+            style={{ background: st.bg, color: st.fg }}
+          >
+            <span className="status-dot" style={{ background: st.dot }} />
+            <span>{st.label}</span>
           </span>
-          <Flag code={node.meta?.region} className="shrink-0" />
         </div>
 
-        {(os || virt) && (
-          <div className="font-mono text-xs text-slate-700 dark:text-slate-300 font-medium truncate -mt-1">
-            {[os, virt].filter(Boolean).join(' · ')}
-          </div>
-        )}
-
-        <div className="flex flex-col gap-3.5 py-1">
-          <Metric label="CPU" value={u.cpu} sub={cpu || null} subTitle={cpu || undefined} />
+        <div className="space-y-3">
+          <Metric
+            label="CPU"
+            value={cpu}
+            fill={cpuFill}
+            meta={
+              node.dynamic?.load_one != null
+                ? `Load ${node.dynamic.load_one.toFixed(2)}`
+                : undefined
+            }
+          />
           <Metric
             label="内存"
             value={u.mem}
-            sub={u.memTotal ? `${bytes(u.memUsed)} / ${bytes(u.memTotal)}` : null}
+            fill="var(--md-tertiary)"
+            meta={u.memTotal ? `${bytes(u.memUsed)} / ${bytes(u.memTotal)}` : undefined}
           />
           <Metric
             label="磁盘"
             value={u.disk}
-            sub={u.diskTotal ? `${bytes(u.diskUsed)} / ${bytes(u.diskTotal)}` : null}
+            fill="var(--md-secondary)"
+            meta={u.diskTotal ? `${bytes(u.diskUsed)} / ${bytes(u.diskTotal)}` : undefined}
           />
           <Metric
             label="流量"
             value={trafficPct}
+            fill="var(--md-primary)"
+            meta={trafficMeta}
             overrideValueText={hasLimit ? undefined : '∞'}
-            sub={trafficSub}
+            sub={hasLimit ? `每月 ${resetDay} 号重置` : undefined}
           />
         </div>
 
-        <div className="pt-3 border-t border-black/10 dark:border-white/10 font-mono text-xs text-slate-800 dark:text-slate-200 font-semibold space-y-2">
-          <div className="flex items-center gap-3">
-            <Stat icon={ArrowDown}>{bytes(u.netIn || 0)}/s</Stat>
-            <Stat icon={ArrowUp}>{bytes(u.netOut || 0)}/s</Stat>
+        <div className="md-tonal-box p-3.5 space-y-3 mt-auto">
+          <div
+            className="flex items-center justify-between text-xs tabular-nums pb-2.5"
+            style={{ borderBottom: '1px solid var(--md-outline-variant)' }}
+          >
+            <span className="text-md-on-surface-variant">实时速率</span>
+            <div className="flex items-center gap-3 font-medium">
+              <span className="inline-flex items-center gap-1 text-md-primary">
+                <ArrowUp className="h-3 w-3" />
+                {bytes(u.netOut || 0)}/s
+              </span>
+              <span className="inline-flex items-center gap-1 text-md-on-surface">
+                <ArrowDown className="h-3 w-3" />
+                {bytes(u.netIn || 0)}/s
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
-            <Stat icon={Clock}>{uptime(u.uptime)}</Stat>
-            <span className="ml-auto text-slate-700 dark:text-slate-300 font-medium">{relativeAge(u.ts)}</span>
+
+          <div className="grid grid-cols-2 gap-2 text-center tabular-nums">
+            <div className="md-ping-tile rounded-xl py-2 px-1">
+              <div className="text-[11px] text-md-on-surface-variant inline-flex items-center gap-1">
+                <Clock className="h-3 w-3" /> 在线时长
+              </div>
+              <div className="text-xs sm:text-sm font-semibold mt-0.5 text-md-on-surface">
+                {uptime(u.uptime)}
+              </div>
+            </div>
+            <div className="md-ping-tile rounded-xl py-2 px-1">
+              <div className="text-[11px] text-md-on-surface-variant">最近更新</div>
+              <div className="text-xs sm:text-sm font-semibold mt-0.5 text-md-on-surface">
+                {relativeAge(u.ts)}
+              </div>
+            </div>
           </div>
         </div>
 
         {tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
+          <div className="flex flex-wrap gap-1.5">
             {tags.map(t => (
-              <Badge 
-                key={t} 
-                variant="outline" 
-                className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/60 dark:bg-white/15 border-slate-300/80 dark:border-white/20 text-slate-900 dark:text-slate-100 font-medium"
+              <span
+                key={t}
+                className="text-[10px] px-2.5 py-0.5 rounded-full font-medium"
+                style={{ background: 'var(--md-surface-container)', color: 'var(--md-on-surface-variant)' }}
               >
                 {t}
-              </Badge>
+              </span>
             ))}
           </div>
         )}
-      </LiquidCardItem>
+      </article>
     </a>
-  )
-}
-
-function Stat({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
-      <Icon className="h-3.5 w-3.5 text-slate-700 dark:text-slate-300 shrink-0" />
-      {children}
-    </span>
   )
 }
 
 function Metric({
   label,
   value,
-  overrideValueText,
+  fill,
+  meta,
   sub,
-  subTitle,
+  overrideValueText,
 }: {
   label: string
   value: number | undefined
+  fill: string
+  meta?: string
+  sub?: string
   overrideValueText?: string
-  sub?: string | null
-  subTitle?: string
 }) {
+  const pctVal = Math.max(0, Math.min(100, value ?? 0))
   return (
-    <div className="min-w-0">
-      <div className="flex justify-between text-xs mb-1.5 font-semibold">
-        <span className="text-slate-800 dark:text-slate-200">{label}</span>
-        <span className="font-mono text-slate-950 dark:text-slate-50 font-bold">
-          {overrideValueText ?? pct(value)}
+    <div>
+      <div className="flex items-center justify-between gap-2 text-xs mb-1.5 tabular-nums">
+        <span className="font-medium text-md-on-surface-variant shrink-0">{label}</span>
+        <span className="min-w-0 truncate text-right">
+          <strong className="text-md-on-surface">{overrideValueText ?? pct(value)}</strong>
+          {meta && <span className="ml-1 text-md-on-surface-variant">{meta}</span>}
         </span>
       </div>
-      <Progress 
-        value={value ?? 0} 
-        indicatorClassName={loadColor(value)} 
-        className="h-1.5 bg-black/10 dark:bg-white/15 rounded-full overflow-hidden" 
-      />
-      {sub && (
-        <div
-          className="font-mono text-[11px] text-slate-700 dark:text-slate-300 font-medium mt-1.5 truncate"
-          title={subTitle}
-        >
-          {sub}
-        </div>
-      )}
+      <div className="md-progress-track">
+        <div className="md-progress-fill" style={{ width: `${pctVal}%`, background: fill }} />
+        <span className="md-progress-stop" style={{ background: fill }} />
+      </div>
+      {sub && <div className="text-[11px] mt-1 text-md-on-surface-variant">{sub}</div>}
     </div>
   )
 }

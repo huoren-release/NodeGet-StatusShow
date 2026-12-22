@@ -4,53 +4,128 @@
 
 @layer base {
   :root {
-    --background: 215 50% 97%;
-    --foreground: 222 47% 11%;
+    --font-sans: "Inter", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --md-ease: cubic-bezier(0.2, 0, 0, 1);
+
+    /* MD3 Pink — Light (high contrast) */
+    --md-surface: #f7eaf0;
+    --md-surface-container-lowest: #ffffff;
+    --md-surface-container-low: #f2dfe7;
+    --md-surface-container: #ebd2dc;
+    --md-surface-container-high: #dfc0cd;
+    --md-on-surface: #160d11;
+    --md-on-surface-variant: #3f2e34;
+    --md-outline: #6f5a62;
+    --md-outline-variant: #c2a5b0;
+    --md-primary: #ad255b;
+    --md-on-primary: #ffffff;
+    --md-primary-container: #ffc9db;
+    --md-on-primary-container: #3a0019;
+    --md-secondary: #5c3f4a;
+    --md-secondary-container: #ffc9db;
+    --md-on-secondary-container: #261018;
+    --md-tertiary: #733560;
+    --md-tertiary-container: #f9c8e8;
+    --md-on-tertiary-container: #300724;
+    --md-ok: #1b6520;
+    --md-ok-container: #c3f0be;
+    --md-on-ok-container: #042207;
+    --md-warn: #854c00;
+    --md-warn-container: #ffd59e;
+    --md-on-warn-container: #291300;
+    --md-error: #b31414;
+    --md-error-container: #ffc9c4;
+    --md-on-error-container: #3b0002;
+    --md-card-border: rgba(120, 74, 92, 0.16);
+    --md-map-bg: #f4e3ea;
+    --md-map-land: #d9b4c3;
+    --md-map-stroke: #f4e3ea;
+
+    /* Legacy design tokens mapped to MD3 */
+    --background: 332 45% 94%;
+    --foreground: 333 26% 7%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 217 91% 60%;
+    --card-foreground: 333 26% 7%;
+    --popover: 335 42% 91%;
+    --popover-foreground: 333 26% 7%;
+    --primary: 336 65% 41%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
-    --accent: 220 14% 96%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 220 14% 92%;
-    --input: 220 14% 92%;
-    --ring: 217 91% 60%;
-    --radius: 1.25rem;
+    --secondary: 335 42% 91%;
+    --secondary-foreground: 333 26% 7%;
+    --muted: 336 38% 87%;
+    --muted-foreground: 339 16% 21%;
+    --accent: 340 100% 89%;
+    --accent-foreground: 334 100% 11%;
+    --destructive: 0 80% 39%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 337 19% 70%;
+    --input: 337 19% 70%;
+    --ring: 336 65% 41%;
+    --radius: 1.75rem;
   }
+
   .dark {
-    --background: 224 35% 12%;
-    --foreground: 0 0% 98%;
-    --card: 224 30% 16%;
-    --card-foreground: 0 0% 98%;
-    --popover: 224 30% 16%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 217 91% 60%;
+    /* MD3 Pink — Dark (high contrast) */
+    --md-surface: #110b0e;
+    --md-surface-container-lowest: #0a0608;
+    --md-surface-container-low: #1d1418;
+    --md-surface-container: #281c22;
+    --md-surface-container-high: #372830;
+    --md-on-surface: #fbf0f4;
+    --md-on-surface-variant: #dec7d0;
+    --md-outline: #a8929b;
+    --md-outline-variant: #614d56;
+    --md-primary: #ff94ba;
+    --md-on-primary: #57032a;
+    --md-primary-container: #8f1d4c;
+    --md-on-primary-container: #ffe0ea;
+    --md-secondary: #e8c2cf;
+    --md-secondary-container: #63424e;
+    --md-on-secondary-container: #ffe0ea;
+    --md-tertiary: #f7aede;
+    --md-tertiary-container: #753861;
+    --md-on-tertiary-container: #ffe0f3;
+    --md-ok: #7ce275;
+    --md-ok-container: #135418;
+    --md-on-ok-container: #d2fbd0;
+    --md-warn: #ffc066;
+    --md-warn-container: #6b3f00;
+    --md-on-warn-container: #ffe3bc;
+    --md-error: #ffa89e;
+    --md-error-container: #9e000b;
+    --md-on-error-container: #ffe0dd;
+    --md-card-border: rgba(255, 196, 218, 0.14);
+    --md-map-bg: #1a1115;
+    --md-map-land: #44313a;
+    --md-map-stroke: #1a1115;
+
+    --background: 330 21% 5%;
+    --foreground: 338 58% 96%;
+    --card: 333 18% 10%;
+    --card-foreground: 338 58% 96%;
+    --popover: 330 18% 13%;
+    --popover-foreground: 338 58% 96%;
+    --primary: 339 100% 79%;
+    --primary-foreground: 332 93% 18%;
+    --secondary: 338 20% 32%;
+    --secondary-foreground: 341 100% 94%;
+    --muted: 330 18% 13%;
+    --muted-foreground: 337 26% 83%;
+    --accent: 338 20% 32%;
+    --accent-foreground: 341 100% 94%;
+    --destructive: 6 100% 81%;
+    --destructive-foreground: 330 21% 5%;
+    --border: 333 11% 34%;
+    --input: 333 11% 34%;
+    --ring: 339 100% 79%;
   }
+
   * {
     @apply border-border;
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
+    scrollbar-color: var(--md-outline-variant) transparent;
   }
+
   html, body {
     width: 100%;
     min-height: 100%;
@@ -59,67 +134,348 @@
     padding: 0;
     overscroll-behavior: none;
     -webkit-overflow-scrolling: touch;
-    background-color: #e2e8f0;
-    @apply text-foreground font-sans;
+    background-color: var(--md-surface);
+    color: var(--md-on-surface);
+    font-family: var(--font-sans);
+    transition: background-color 240ms var(--md-ease), color 240ms var(--md-ease);
+    -webkit-font-smoothing: antialiased;
   }
-  .dark html, .dark body {
-    background-color: #111827;
-  }
 }
 
-.bg-soft {
-  background-color: #e2e8f0;
-  background-image:
-    radial-gradient(at 0% 0%, rgba(96, 165, 250, 0.65) 0px, transparent 55%),
-    radial-gradient(at 100% 0%, rgba(244, 114, 182, 0.6) 0px, transparent 55%),
-    radial-gradient(at 50% 50%, rgba(168, 85, 247, 0.45) 0px, transparent 60%),
-    radial-gradient(at 0% 100%, rgba(52, 211, 153, 0.45) 0px, transparent 55%),
-    radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.6) 0px, transparent 55%);
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-.dark .bg-soft {
-  background-color: #0d1322;
-  background-image:
-    radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.45) 0px, transparent 60%),
-    radial-gradient(at 100% 0%, rgba(236, 72, 153, 0.4) 0px, transparent 60%),
-    radial-gradient(at 50% 50%, rgba(147, 51, 234, 0.35) 0px, transparent 65%),
-    radial-gradient(at 0% 100%, rgba(16, 185, 129, 0.3) 0px, transparent 60%),
-    radial-gradient(at 100% 100%, rgba(14, 165, 233, 0.4) 0px, transparent 60%);
+/* ==================== MD3 PRIMITIVES ==================== */
+.md-card {
+  background: var(--md-surface-container-lowest);
+  border: 1px solid var(--md-card-border);
+  border-radius: 28px;
+  transition: transform 200ms var(--md-ease), background 200ms var(--md-ease), box-shadow 200ms var(--md-ease);
+  box-shadow: 0 2px 8px rgba(138, 32, 77, 0.07);
 }
 
-/* 仿 ColorOS / 液态玻璃拟态：纯正单向顶光折射，杜绝四圈发白 */
-.liquid-lens {
+.dark .md-card {
+  background: var(--md-surface-container-low);
+  box-shadow: none;
+}
+
+.md-card-interactive {
+  cursor: pointer;
+}
+
+.md-card-interactive:hover {
+  background: var(--md-surface-container-low);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(190, 62, 111, 0.09);
+}
+
+.dark .md-card-interactive:hover {
+  background: var(--md-surface-container);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+.md-tonal-box {
+  background: var(--md-surface-container-low);
+  border-radius: 18px;
+}
+
+.dark .md-tonal-box {
+  background: var(--md-surface-container);
+}
+
+.md-ping-tile {
+  background: var(--md-surface-container-lowest);
+  border: 1px solid var(--md-card-border);
+}
+
+.dark .md-ping-tile {
+  background: var(--md-surface-container-low);
+}
+
+.md-map-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--md-surface-container-low);
+  border: 1px solid var(--md-card-border);
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background 180ms var(--md-ease), transform 160ms var(--md-ease);
+}
+
+.md-map-row:hover {
+  background: var(--md-surface-container);
+  transform: translateY(-1px);
+}
+
+.dark .md-map-row {
+  background: var(--md-surface-container);
+}
+
+.dark .md-map-row:hover {
+  background: var(--md-surface-container-high);
+}
+
+.md-summary-card {
+  background: var(--md-surface-container-lowest);
+  border: 1px solid var(--md-card-border);
+  border-radius: 24px;
+  box-shadow: 0 2px 6px rgba(138, 32, 77, 0.05);
+  transition: background 200ms var(--md-ease);
+}
+
+.dark .md-summary-card {
+  background: var(--md-surface-container);
+}
+
+/* MD3 Tonal Action Button */
+.md-action-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  border: none;
+  cursor: pointer;
+  transition: background 180ms var(--md-ease), color 180ms var(--md-ease), transform 140ms var(--md-ease);
+}
+
+.md-action-btn:hover {
+  background: var(--md-surface-container-high);
+}
+
+.md-action-btn.active {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.md-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--md-surface-container);
+  color: var(--md-on-surface-variant);
+  border: none;
+  cursor: pointer;
+  transition: background 180ms var(--md-ease), color 180ms var(--md-ease), transform 140ms var(--md-ease);
+}
+
+.md-icon-btn:hover {
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
+}
+
+.md-icon-btn.active {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+/* MD3 Filter Chip */
+.md-chip {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  border: 1px solid var(--md-outline-variant);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  transition: all 180ms var(--md-ease);
+}
+
+.md-chip:hover {
+  background: var(--md-surface-container);
+}
+
+.md-chip.selected {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  border-color: transparent;
+}
+
+/* MD3 Segmented Button */
+.md-segmented {
+  display: inline-flex;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 9999px;
+  overflow: hidden;
+  height: 36px;
+}
+
+.md-segmented button {
+  padding: 0 13px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--md-on-surface);
+  border: none;
+  transition: background 180ms var(--md-ease), color 180ms var(--md-ease);
+}
+
+.md-segmented button + button {
+  border-left: 1px solid var(--md-outline-variant);
+}
+
+.md-segmented button:hover {
+  background: var(--md-surface-container);
+}
+
+.md-segmented button.active {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+}
+
+/* MD3 Search Pill */
+.md-search {
+  height: 44px;
+  border-radius: 9999px;
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  border: 1.5px solid transparent;
+  transition: border-color 180ms var(--md-ease), background 180ms var(--md-ease);
+  outline: none;
+}
+
+.md-search:focus {
+  background: var(--md-surface-container-lowest);
+  border-color: var(--md-primary);
+}
+
+.dark .md-search:focus {
+  background: var(--md-surface-container-high);
+}
+
+/* MD3 Dropdown Menu */
+.md-menu {
+  background: var(--md-surface-container-low);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  border: 1px solid var(--md-outline-variant);
+  padding: 6px;
+  min-width: 172px;
+}
+
+.dark .md-menu {
+  background: var(--md-surface-container-high);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.md-menu-item {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: transparent;
+  color: var(--md-on-surface);
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background 150ms var(--md-ease);
+}
+
+.md-menu-item:hover {
+  background: var(--md-surface-container);
+}
+
+.md-menu-item.active {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+/* Rounded focus rings matching element radius */
+button:focus-visible,
+input:focus-visible,
+article:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+/* MD3 Linear Progress Track */
+.md-progress-track {
   position: relative;
-  isolation: isolate;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.45) 0%,
-    rgba(255, 255, 255, 0.25) 100%
-  ) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
-  backdrop-filter: blur(24px) saturate(160%) !important;
-  /* 极细微的漫反射边框 */
-  border: 1px solid rgba(255, 255, 255, 0.35) !important;
-  /* 仅在顶部有 1px 细高光，底部有柔和下沉阴影，不再整体四面发光 */
-  box-shadow: 
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.7),
-    0 10px 24px -6px rgba(0, 0, 0, 0.08),
-    0 2px 6px -1px rgba(0, 0, 0, 0.04) !important;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--md-surface-container-high);
+  overflow: hidden;
 }
 
-.dark .liquid-lens {
-  background: linear-gradient(
-    180deg,
-    rgba(30, 41, 59, 0.45) 0%,
-    rgba(15, 23, 42, 0.55) 100%
-  ) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
-  backdrop-filter: blur(24px) saturate(160%) !important;
-  /* 深色下极细微的冷色边缘 */
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  /* 顶部细高光 + 底部沉浸投影 */
-  box-shadow: 
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
-    0 12px 28px -6px rgba(0, 0, 0, 0.45),
-    0 2px 6px -1px rgba(0, 0, 0, 0.3) !important;
+.md-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 480ms var(--md-ease);
+}
+
+.md-progress-stop {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  opacity: 0.65;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@keyframes markerPulse {
+  0% { transform: scale(1); opacity: 0.55; }
+  70% { transform: scale(2.1); opacity: 0; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+.map-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: markerPulse 2.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+
+.md-scrim {
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(4px);
+}
+
+.md-dialog {
+  background: var(--md-surface-container-low);
+  border-radius: 28px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

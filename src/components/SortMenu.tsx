@@ -75,9 +75,9 @@ export function SortMenu({ value, onChange }: { value: Sort; onChange: (v: Sort)
         aria-haspopup="menu"
         aria-expanded={open}
         title={`排序: ${current.label}`}
-        className="w-full h-full rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white transition-colors bg-transparent border-none outline-none cursor-pointer"
+        className={cn('md-icon-btn', open && 'active')}
       >
-        <ArrowUpDown className="h-4.5 w-4.5" />
+        <ArrowUpDown className="h-4 w-4" />
       </button>
 
       {open &&
@@ -89,10 +89,8 @@ export function SortMenu({ value, onChange }: { value: Sort; onChange: (v: Sort)
               top: `${coords.top}px`,
               right: `${coords.right}px`,
             }}
-            className={cn(
-              "w-36 min-w-[9rem] z-[100] p-1.5 rounded-2xl liquid-lens shadow-2xl origin-top-right",
-              "animate-in fade-in-0 zoom-in-95 duration-150"
-            )}
+            className="md-menu w-44 z-[100] origin-top-right animate-in fade-in-0 zoom-in-95 duration-150"
+            role="menu"
           >
             <div className="space-y-0.5">
               {OPTIONS.map(o => {
@@ -101,16 +99,12 @@ export function SortMenu({ value, onChange }: { value: Sort; onChange: (v: Sort)
                   <button
                     key={o.value}
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       onChange(o.value)
                       setOpen(false)
                     }}
-                    className={cn(
-                      "w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-xl whitespace-nowrap transition-all duration-150 cursor-pointer",
-                      active
-                        ? "bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold shadow-sm"
-                        : "text-slate-800 dark:text-slate-200 hover:bg-black/5 dark:hover:bg-white/10"
-                    )}
+                    className={cn('md-menu-item', active && 'active')}
                   >
                     <span>{o.label}</span>
                     {active && <Check className="h-3.5 w-3.5 ml-2 shrink-0 stroke-[2.5]" />}
@@ -119,7 +113,7 @@ export function SortMenu({ value, onChange }: { value: Sort; onChange: (v: Sort)
               })}
             </div>
           </div>,
-          document.body
+          document.body,
         )}
     </>
   )

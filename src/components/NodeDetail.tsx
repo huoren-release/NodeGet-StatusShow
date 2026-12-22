@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState, useId } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import {
   Area,
@@ -10,13 +10,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Badge } from './ui/badge'
 import { Flag } from './Flag'
 import { StatusDot } from './StatusDot'
 import { bytes, pct, relativeAge, uptime } from '../utils/format'
 import { deriveUsage, displayName, distroLogo, osLabel, virtLabel } from '../utils/derive'
 import { cycleProgress, hasCost, remainingDays, remainingValue } from '../utils/cost'
-import { cn, strokeColor } from '../utils/cn'
+import { cn } from '../utils/cn'
 import {
   buildLatencyChart,
   computeLatencyStats,
@@ -26,245 +25,22 @@ import { useNodeLatency } from '../hooks/useNodeLatency'
 import type { BackendPool } from '../api/pool'
 import type { HistorySample, LatencyType, Node, NodeMeta, TaskQueryResult } from '../types'
 
-/* =========================================================
- * Liquid Glass Normal Map 生成器（收窄边缘反射环带）
- * ========================================================= */
-const normalMapCache = new Map<string, string>()
-
-function generateCapsuleNormalMap(width: number, height: number, radius: number) {
-  if (typeof document === 'undefined') return ''
-
-  const maxTextureSize = 256
-  const ratio = Math.min(1, maxTextureSize / Math.max(width, height))
-  const canvasWidth = Math.max(32, Math.round(width * ratio))
-  const canvasHeight = Math.max(32, Math.round(height * ratio))
-  const canvasRadius = Math.min(radius * ratio, canvasWidth / 2, canvasHeight / 2)
-
-  const cacheKey = `${canvasWidth}:${canvasHeight}:${Math.round(canvasRadius)}`
-  const cached = normalMapCache.get(cacheKey)
-  if (cached) return cached
-
-  const canvas = document.createElement('canvas')
-  canvas.width = canvasWidth
-  canvas.height = canvasHeight
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return ''
-
-  const imageData = ctx.createImageData(canvasWidth, canvasHeight)
-  const data = imageData.data
-
-  const halfW = canvasWidth / 2
-  const halfH = canvasHeight / 2
-  const bX = Math.max(halfW - canvasRadius, 0)
-  const bY = Math.max(halfH - canvasRadius, 0)
-
-  const bevelWidth = Math.max(canvasRadius * 0.38, 4)
-
-  for (let y = 0; y < canvasHeight; y++) {
-    for (let x = 0; x < canvasWidth; x++) {
-      const px = x - halfW
-      const py = y - halfH
-
-      const qx = Math.abs(px) - bX
-      const qy = Math.abs(py) - bY
-      const maxQx = Math.max(qx, 0)
-      const maxQy = Math.max(qy, 0)
-      const outsideDist = Math.sqrt(maxQx * maxQx + maxQy * maxQy)
-      const insideDist = Math.min(Math.max(qx, qy), 0)
-      const d = outsideDist + insideDist - canvasRadius
-
-      let offsetX = 0
-      let offsetY = 0
-
-      if (d <= 0) {
-        const distToEdge = -d
-
-        const len = Math.sqrt(maxQx * maxQx + maxQy * maxQy)
-        let nx = 0
-        let ny = 0
-
-        if (len > 0.001) {
-          nx = (maxQx / len) * Math.sign(px)
-          ny = (maxQy / len) * Math.sign(py)
-        } else {
-          nx = Math.abs(px) > Math.abs(py) ? Math.sign(px) : 0
-          ny = Math.abs(py) >= Math.abs(px) ? Math.sign(py) : 0
-        }
-
-        if (distToEdge < bevelWidth) {
-          const factor = distToEdge / bevelWidth
-          const reflectionCurve = Math.pow(1 - factor, 1.4)
-          const reflectionStrength = 1.45 * reflectionCurve
-
-          offsetX = -nx * reflectionStrength
-          offsetY = -ny * reflectionStrength
-        } else {
-          const concaveX = (px / halfW) * 0.22
-          const concaveY = (py / halfH) * 0.22
-
-          offsetX = concaveX
-          offsetY = concaveY
-        }
-      }
-
-      const rVal = Math.min(Math.max(Math.round(128 + offsetX * 127), 0), 255)
-      const gVal = Math.min(Math.max(Math.round(128 + offsetY * 127), 0), 255)
-
-      const index = (y * canvasWidth + x) * 4
-      data[index] = rVal
-      data[index + 1] = gVal
-      data[index + 2] = 128
-      data[index + 3] = 255
-    }
-  }
-
-  ctx.putImageData(imageData, 0, 0)
-  const url = canvas.toDataURL('image/png')
-  normalMapCache.set(cacheKey, url)
-  return url
-}
-
-/* =========================================================
- * 液态透镜容器基础组件（带无白雾通透模糊）
- * ========================================================= */
-function LiquidLensItem({
-  children,
-  className = '',
-  style = {},
-  onClick,
-  radiusType = 'capsule',
-  customRadius,
-}: {
-  children: React.ReactNode
-  className?: string
-  style?: React.CSSProperties
-  onClick?: () => void
-  radiusType?: 'capsule' | 'card'
-  customRadius?: number
-}) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const rawId = useId()
-  const filterId = `liquid-lens-${rawId.replace(/[^a-zA-Z0-9-_]/g, '')}`
-  const [mapUrl, setMapUrl] = useState('')
-
-  useEffect(() => {
-    const element = containerRef.current
-    if (!element) return
-
-    let frameId = 0
-    let lastWidth = 0
-    let lastHeight = 0
-
-    const updateMap = () => {
-      cancelAnimationFrame(frameId)
-      frameId = requestAnimationFrame(() => {
-        const rect = element.getBoundingClientRect()
-        const width = Math.round(rect.width)
-        const height = Math.round(rect.height)
-
-        if (width <= 0 || height <= 0) return
-        if (width === lastWidth && height === lastHeight) return
-
-        lastWidth = width
-        lastHeight = height
-
-        const radius = customRadius ?? (radiusType === 'card' ? 24 : Math.min(width, height) / 2)
-        const url = generateCapsuleNormalMap(width, height, radius)
-        setMapUrl(url)
-      })
-    }
-
-    updateMap()
-    const resizeObserver = new ResizeObserver(updateMap)
-    resizeObserver.observe(element)
-
-    return () => {
-      cancelAnimationFrame(frameId)
-      resizeObserver.disconnect()
-    }
-  }, [radiusType, customRadius])
-
-  const filterElement = (
-    <svg
-      aria-hidden="true"
-      width="0"
-      height="0"
-      className="fixed pointer-events-none"
-      style={{
-        position: 'fixed',
-        width: 0,
-        height: 0,
-        overflow: 'hidden',
-        opacity: 0,
-      }}
-    >
-      <defs>
-        <filter
-          id={filterId}
-          x="0%"
-          y="0%"
-          width="100%"
-          height="100%"
-          filterUnits="objectBoundingBox"
-          colorInterpolationFilters="sRGB"
-        >
-          <feGaussianBlur in="SourceGraphic" stdDeviation="4.5" result="blurredBg" />
-          {mapUrl && <feImage href={mapUrl} preserveAspectRatio="none" result="lensMap" />}
-          {mapUrl && (
-            <feDisplacementMap
-              in="blurredBg"
-              in2="lensMap"
-              scale={32}
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          )}
-        </filter>
-      </defs>
-    </svg>
-  )
-
-  return (
-    <div
-      ref={containerRef}
-      onClick={onClick}
-      className={`relative border border-white/20 dark:border-white/10 bg-slate-900/[0.02] dark:bg-black/[0.18] transition-all duration-300 overflow-hidden ${className}`}
-      style={{
-        backdropFilter: mapUrl ? `url(#${filterId})` : 'blur(10px)',
-        WebkitBackdropFilter: mapUrl ? `url(#${filterId})` : 'blur(10px)',
-        boxShadow: `
-          inset 0 1px 1px 0 rgba(255, 255, 255, 0.4),
-          inset 0 0 8px 0 rgba(255, 255, 255, 0.04),
-          0 8px 24px -4px rgba(0, 0, 0, 0.06)
-        `,
-        isolation: 'isolate',
-        transform: 'translate3d(0, 0, 0)',
-        WebkitTransform: 'translate3d(0, 0, 0)',
-        ...style,
-      }}
-    >
-      {filterElement}
-      <div className="relative z-10 w-full h-full flex items-center">{children}</div>
-    </div>
-  )
-}
-
 const TOOLTIP_STYLE = {
-  background: 'rgba(255, 255, 255, 0.92)',
-  border: '1px solid rgba(255, 255, 255, 0.95)',
-  borderRadius: 8,
+  background: 'rgba(255, 255, 255, 0.96)',
+  border: '1px solid rgba(120, 74, 92, 0.22)',
+  borderRadius: 12,
   fontSize: 11,
-  boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-  color: '#0f172a',
+  boxShadow: '0 10px 30px rgba(0,0,0,0.12)',
+  color: '#160d11',
 }
 
 const DARK_TOOLTIP_STYLE = {
-  background: 'rgba(15, 23, 42, 0.92)',
-  border: '1px solid rgba(255, 255, 255, 0.15)',
-  borderRadius: 8,
+  background: 'rgba(40, 28, 34, 0.96)',
+  border: '1px solid rgba(222, 199, 208, 0.18)',
+  borderRadius: 12,
   fontSize: 11,
-  boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
-  color: '#f8fafc',
+  boxShadow: '0 10px 30px rgba(0,0,0,0.45)',
+  color: '#fbf0f4',
 }
 
 interface Props {
@@ -337,149 +113,63 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
   const history = node.history || []
 
   return (
-    <div className="fixed inset-0 z-50 h-full w-full overflow-hidden flex flex-col select-none animate-in fade-in duration-150">
-      {/* 矢量插画背景层 */}
-      <div 
-        aria-hidden="true" 
-        className="fixed inset-0 -z-10 w-full h-full min-h-[100dvh] bg-soft pointer-events-none overflow-hidden"
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6 select-none">
+      <div className="md-scrim absolute inset-0" onClick={onClose} aria-hidden="true" />
+      <div
+        className="md-dialog relative w-full sm:max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        role="dialog"
+        aria-modal="true"
+        aria-label={displayName(node)}
       >
-        <svg
-          viewBox="0 0 1000 1600"
-          preserveAspectRatio="xMidYMid slice"
-          className="w-full h-full opacity-70 dark:opacity-55 transition-opacity duration-300"
-        >
-          <path
-            d="M0,-100 Q500,320 1000,-80 L1000,-100 Z"
-            className="fill-amber-200/70 dark:fill-amber-950/30"
-          />
-
-          <g>
-            <circle
-              cx="800"
-              cy="270"
-              r="165"
-              className="fill-orange-200/80 dark:fill-orange-950/50"
-            />
-            <circle
-              cx="800"
-              cy="270"
-              r="105"
-              className="fill-amber-400 dark:fill-amber-600"
-            />
-            <circle
-              cx="800"
-              cy="270"
-              r="55"
-              className="fill-rose-400 dark:fill-rose-600"
-            />
-          </g>
-
-          <path
-            d="M 0,720 Q 300,400 600,640 T 1000,540 L 1000,1600 L 0,1600 Z"
-            className="fill-rose-200 dark:fill-slate-800"
-          />
-
-          <path
-            d="M 0,860 C 250,710 450,960 750,810 C 860,760 940,790 1000,820 L 1000,1600 L 0,1600 Z"
-            className="fill-teal-200 dark:fill-teal-900"
-          />
-
-          <path
-            d="M 0,1050 Q 400,860 800,1100 L 1000,1030 L 1000,1600 L 0,1600 Z"
-            className="fill-amber-200 dark:fill-amber-900/80"
-          />
-
-          <path
-            d="M 1000,950 C 650,1020 550,1200 200,1150 C 100,1130 0,1160 0,1160 L 0,1310 C 250,1290 450,1360 700,1210 C 880,1110 950,1070 1000,1060 Z"
-            className="fill-sky-300 dark:fill-sky-800"
-          />
-
-          <path
-            d="M 0,1260 C 350,1150 650,1420 1000,1290 L 1000,1600 L 0,1600 Z"
-            className="fill-emerald-300 dark:fill-emerald-950"
-          />
-
-          <path
-            d="M 0,1400 Q 450,1270 1000,1450 L 1000,1600 L 0,1600 Z"
-            className="fill-orange-300 dark:fill-slate-900"
-          />
-
-          <g className="fill-teal-500 dark:fill-teal-400">
-            <path d="M 120,1500 Q 110,1210 190,1070 Q 130,1210 140,1500 Z" />
-            <circle cx="190" cy="1070" r="50" />
-            <circle cx="140" cy="1135" r="38" className="fill-orange-400 dark:fill-orange-500" />
-            <circle cx="235" cy="1125" r="32" className="fill-amber-300 dark:fill-amber-400" />
-          </g>
-
-          <g className="fill-teal-600 dark:fill-teal-400">
-            <path d="M 870,1600 Q 910,1370 810,1250 Q 950,1370 900,1600 Z" />
-            <ellipse cx="780" cy="1250" rx="55" ry="30" transform="rotate(-30 780 1250)" />
-            <ellipse cx="880" cy="1300" rx="48" ry="26" transform="rotate(25 880 1300)" className="fill-emerald-400 dark:fill-emerald-600" />
-            <ellipse cx="770" cy="1350" rx="45" ry="24" transform="rotate(-20 770 1350)" />
-          </g>
-        </svg>
-      </div>
-
-      {/* 顶部悬浮导航 */}
-      <header
-        className="fixed top-0 inset-x-0 z-30 w-full px-5 sm:px-7 pt-3.5 pb-2 pointer-events-none"
-        style={{
-          transform: 'translate3d(0, 0, 0)',
-          WebkitTransform: 'translate3d(0, 0, 0)',
-        }}
-      >
-        <div className="max-w-7xl mx-auto flex items-center gap-3">
-          <LiquidLensItem
+        <div className="flex items-start gap-3 px-4 sm:px-6 pt-4 sm:pt-5 pb-4 border-b border-md-outline-variant/60 shrink-0">
+          <button
+            type="button"
             onClick={onClose}
-            className="pointer-events-auto w-12 h-12 rounded-full shrink-0 flex items-center justify-center active:scale-95 transition-all duration-200 cursor-pointer"
+            className="md-icon-btn shrink-0 mt-0.5"
+            aria-label="关闭"
           >
-            <div className="flex items-center justify-center w-full h-full">
-              <ArrowLeft className="h-5 w-5 text-slate-900 dark:text-slate-100" />
-            </div>
-          </LiquidLensItem>
-
-          <LiquidLensItem className="pointer-events-auto flex-1 min-w-0 h-12 px-4 sm:px-5 rounded-full overflow-hidden">
-            <div className="flex items-center gap-2.5 sm:gap-3.5 w-full">
-              <StatusDot online={node.online} />
-              {logo && (
-                <img
-                  src={logo}
-                  alt=""
-                  className="w-5 h-5 shrink-0 object-contain drop-shadow-sm"
-                  loading="lazy"
-                />
-              )}
-              <span className="font-semibold text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate min-w-0 tracking-tight">
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-md-on-surface truncate">
                 {displayName(node)}
+              </h2>
+              <StatusDot online={node.online} />
+              <span
+                className="text-[11px] font-medium px-2.5 py-0.5 rounded-full"
+                style={{
+                  background: node.online ? 'var(--md-ok-container)' : 'var(--md-error-container)',
+                  color: node.online ? 'var(--md-on-ok-container)' : 'var(--md-on-error-container)',
+                }}
+              >
+                {node.online ? '在线' : '离线'}
               </span>
-              <Flag code={node.meta?.region} className="shrink-0" />
-              <span className="hidden md:inline truncate text-xs font-mono text-slate-600 dark:text-slate-400">
-                {node.uuid}
-              </span>
-              <div className="ml-auto flex items-center gap-1.5 shrink-0 overflow-hidden">
-                {node.meta?.region && <GlassBadge>{node.meta.region}</GlassBadge>}
-                {showSource && (
-                  <GlassBadge className="hidden sm:inline-flex">{node.source}</GlassBadge>
-                )}
-                {virt && <GlassBadge>{virt}</GlassBadge>}
-                {tags.map(t => (
-                  <Badge
-                    key={t}
-                    variant="outline"
-                    className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/50 dark:bg-white/10 border-slate-300/70 dark:border-white/20 text-slate-800 dark:text-slate-200 font-normal shrink-0"
-                  >
-                    {t}
-                  </Badge>
-                ))}
-              </div>
+              {node.meta?.region && (
+                <GlassBadge>
+                  <Flag code={node.meta.region} className="w-3.5 h-2.5" />
+                  {node.meta.region}
+                </GlassBadge>
+              )}
+              {showSource && <GlassBadge>{node.source}</GlassBadge>}
+              {virt && <GlassBadge>{virt}</GlassBadge>}
+              {tags.map(t => (
+                <GlassBadge key={t}>{t}</GlassBadge>
+              ))}
             </div>
-          </LiquidLensItem>
+            <p className="text-xs font-mono text-md-on-surface-variant mt-1 truncate">{node.uuid}</p>
+          </div>
+          {logo && (
+            <div
+              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+              style={{ background: 'var(--md-surface-container)' }}
+            >
+              <img src={logo} alt="" className="w-6 h-6 object-contain" loading="lazy" />
+            </div>
+          )}
         </div>
-      </header>
 
-      {/* 独立滚动内容区域 */}
-      <div ref={scrollRef} className="flex-1 w-full overflow-y-auto overscroll-contain">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-24 space-y-6">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 space-y-5">
           <Section title="资源状态">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-6 gap-x-4 py-2">
               <Ring label="CPU" value={u.cpu} sub={loadAvg ?? undefined} />
@@ -510,7 +200,7 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
                   data={history}
                   dataKey="cpu"
                   label="CPU %"
-                  stroke="#3b82f6"
+                  stroke="var(--md-primary)"
                   domain={[0, 100]}
                   format={pct}
                   isDark={isDark}
@@ -519,7 +209,7 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
                   dataKey="mem"
                   data={history}
                   label="内存 %"
-                  stroke="#10b981"
+                  stroke="var(--md-ok)"
                   domain={[0, 100]}
                   format={pct}
                   isDark={isDark}
@@ -528,7 +218,7 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
                   dataKey="netIn"
                   data={history}
                   label="下行带宽"
-                  stroke="#8b5cf6"
+                  stroke="var(--md-tertiary)"
                   format={v => `${bytes(v)}/s`}
                   isDark={isDark}
                 />
@@ -536,7 +226,7 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
                   dataKey="netOut"
                   data={history}
                   label="上行带宽"
-                  stroke="#f59e0b"
+                  stroke="var(--md-warn)"
                   format={v => `${bytes(v)}/s`}
                   isDark={isDark}
                 />
@@ -623,26 +313,24 @@ function Section({
   children: ReactNode
 }) {
   return (
-    <LiquidLensItem radiusType="card" className="p-6 rounded-3xl">
-      <div className="w-full">
-        <div className="flex items-center justify-between gap-2 mb-5">
-          <div className="text-xs uppercase tracking-wider font-semibold text-slate-800 dark:text-slate-200">
-            {title}
-          </div>
-          {action}
+    <section className="md-card p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <div className="text-xs uppercase tracking-wider font-semibold text-md-on-surface-variant">
+          {title}
         </div>
-        {children}
+        {action}
       </div>
-    </LiquidLensItem>
+      {children}
+    </section>
   )
 }
 
 function KV({ k, v }: { k: string; v: ReactNode }) {
   if (v == null || v === '') return null
   return (
-    <div className="flex justify-between items-center gap-3 text-sm py-1.5 px-2.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-      <span className="text-slate-600 dark:text-slate-400 font-normal">{k}</span>
-      <span className="font-mono text-right text-slate-900 dark:text-slate-100 font-medium truncate">
+    <div className="flex justify-between items-center gap-3 text-sm py-1.5 px-2.5 rounded-xl hover:bg-md-surface-container transition-colors">
+      <span className="text-md-on-surface-variant font-normal">{k}</span>
+      <span className="font-mono text-right text-md-on-surface font-medium truncate">
         {v}
       </span>
     </div>
@@ -654,6 +342,7 @@ function Ring({ label, value, sub }: { label: string; value?: number; sub?: stri
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(100, value ?? 0))
   const hasValue = Number.isFinite(value)
+  const color = v >= 90 ? 'var(--md-error)' : v >= 70 ? 'var(--md-warn)' : 'var(--md-primary)'
 
   return (
     <div className="flex flex-col items-center gap-2 min-w-0">
@@ -665,7 +354,7 @@ function Ring({ label, value, sub }: { label: string; value?: number; sub?: stri
             r={r}
             fill="none"
             strokeWidth={8}
-            className="stroke-black/10 dark:stroke-white/10"
+            style={{ stroke: 'var(--md-surface-container-high)' }}
           />
           {hasValue && (
             <circle
@@ -674,22 +363,21 @@ function Ring({ label, value, sub }: { label: string; value?: number; sub?: stri
               r={r}
               fill="none"
               strokeWidth={8}
-              className={strokeColor(value)}
+              style={{ stroke: color, transition: 'stroke-dashoffset 400ms var(--md-ease)' }}
               strokeDasharray={c}
               strokeDashoffset={c - (c * v) / 100}
               strokeLinecap="round"
-              style={{ transition: 'stroke-dashoffset 400ms ease' }}
             />
           )}
         </svg>
-        <div className="absolute inset-0 flex items-center justify-center text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100 font-mono">
+        <div className="absolute inset-0 flex items-center justify-center text-base sm:text-lg font-semibold text-md-on-surface font-mono">
           {pct(value)}
         </div>
       </div>
-      <div className="text-sm font-semibold text-slate-800 dark:text-slate-200 mt-1">{label}</div>
+      <div className="text-sm font-semibold text-md-on-surface mt-1">{label}</div>
       {sub && (
         <div
-          className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate max-w-full"
+          className="text-xs font-mono text-md-on-surface-variant truncate max-w-full"
           title={sub}
         >
           {sub}
@@ -715,10 +403,10 @@ function Spark({ data, dataKey, label, stroke, domain, format, isDark }: SparkPr
   const tooltipStyle = isDark ? DARK_TOOLTIP_STYLE : TOOLTIP_STYLE
 
   return (
-    <div className="rounded-2xl p-4 transition-all bg-slate-900/[0.02] dark:bg-white/[0.03] border border-white/20 dark:border-white/10 shadow-inner">
+    <div className="md-tonal-box rounded-2xl p-4">
       <div className="flex justify-between items-baseline mb-2">
-        <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">{label}</span>
-        <span className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
+        <span className="text-[11px] font-semibold text-md-on-surface-variant">{label}</span>
+        <span className="font-mono text-xs font-semibold text-md-on-surface">
           {format(last)}
         </span>
       </div>
@@ -792,18 +480,13 @@ function LatencyBlock({
     })
 
   const rangeSelector = (
-    <div className="inline-flex items-center rounded-full p-0.5 bg-black/[0.05] dark:bg-white/[0.07] border border-white/20 dark:border-white/10 divide-x divide-black/10 dark:divide-white/10 select-none">
+    <div className="md-segmented shrink-0" role="group" aria-label="时间范围">
       {TIME_RANGES.map(r => (
         <button
           key={r.hours}
           type="button"
           onClick={() => onHoursChange(r.hours)}
-          className={cn(
-            'px-2 py-0.5 text-[10px] rounded-full transition-all duration-200 whitespace-nowrap active:scale-95',
-            hours === r.hours
-              ? 'bg-black/10 dark:bg-white/15 text-slate-900 dark:text-slate-100 font-semibold shadow-inner'
-              : 'text-slate-600 dark:text-slate-400 font-normal hover:bg-black/5 dark:hover:bg-white/5',
-          )}
+          className={hours === r.hours ? 'active' : ''}
         >
           {r.label}
         </button>
@@ -813,9 +496,9 @@ function LatencyBlock({
 
   return (
     <Section title={title} action={rangeSelector}>
-      <div className="relative h-60 bg-slate-900/[0.02] dark:bg-slate-950/20 rounded-2xl border border-white/20 dark:border-white/10 p-2 mb-4">
+      <div className="md-tonal-box relative h-60 rounded-2xl p-2 mb-4">
         {empty && (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400">
+          <div className="absolute inset-0 flex items-center justify-center text-xs text-md-on-surface-variant">
             {loading ? '正在从探针节点加载中…' : `暂无 ${type} 延迟数据`}
           </div>
         )}
@@ -839,13 +522,13 @@ function LatencyBlock({
                   }
                   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
                 }}
-                tick={{ fontSize: 10, fill: isDark ? '#94a3b8' : '#64748b' }}
-                axisLine={{ stroke: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)' }}
-                tickLine={{ stroke: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)' }}
+                tick={{ fontSize: 10, fill: isDark ? '#dec7d0' : '#6f5a62' }}
+                axisLine={{ stroke: isDark ? 'rgba(222,199,208,0.18)' : 'rgba(120,74,92,0.18)' }}
+                tickLine={{ stroke: isDark ? 'rgba(222,199,208,0.18)' : 'rgba(120,74,92,0.18)' }}
               />
               <YAxis
                 tickFormatter={v => `${v}ms`}
-                tick={{ fontSize: 10, fill: isDark ? '#94a3b8' : '#64748b' }}
+                tick={{ fontSize: 10, fill: isDark ? '#dec7d0' : '#6f5a62' }}
                 width={48}
                 domain={['auto', 'auto']}
                 axisLine={false}
@@ -873,15 +556,15 @@ function LatencyBlock({
         )}
         {!empty && loading && (
           <div
-            className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-blue-500 animate-pulse"
+            className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-md-primary animate-pulse"
             title="数据同步中"
           />
         )}
       </div>
 
       {stats.length > 0 && (
-        <div className="mt-3 border-t border-black/5 dark:border-white/10 pt-3.5 space-y-1">
-          <div className="flex items-center px-2.5 pb-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+        <div className="mt-3 border-t border-md-outline-variant/60 pt-3.5 space-y-1">
+          <div className="flex items-center px-2.5 pb-1 text-[11px] font-semibold text-md-on-surface-variant uppercase tracking-wider">
             <span className="flex-1">检测来源节点</span>
             <span className="w-20 text-right">平均延迟</span>
             <span className="w-16 text-right">抖动</span>
@@ -919,29 +602,29 @@ function LatencyStatsRow({
       onClick={onToggle}
       className={cn(
         'flex items-center px-2.5 py-1.5 rounded-xl text-xs cursor-pointer select-none transition-colors',
-        'hover:bg-black/5 dark:hover:bg-white/5',
+        'hover:bg-md-surface-container',
         hidden ? 'opacity-35' : 'opacity-100',
       )}
     >
-      <span className="flex items-center gap-2.5 flex-1 min-w-0 text-slate-700 dark:text-slate-200">
+      <span className="flex items-center gap-2.5 flex-1 min-w-0 text-md-on-surface">
         <span
           className="inline-block w-3.5 h-1 rounded-full shrink-0"
           style={{ background: color }}
         />
         <span className="truncate font-medium">{name}</span>
       </span>
-      <span className="w-20 text-right tabular-nums font-mono text-slate-900 dark:text-slate-100 font-semibold">
+      <span className="w-20 text-right tabular-nums font-mono text-md-on-surface font-semibold">
         {avg != null ? ms(avg) : '—'}
       </span>
-      <span className="w-16 text-right tabular-nums font-mono text-slate-600 dark:text-slate-400 font-normal">
+      <span className="w-16 text-right tabular-nums font-mono text-md-on-surface-variant font-normal">
         {jitter != null ? ms(jitter) : '—'}
       </span>
       <span
         className={cn(
           'w-14 text-right tabular-nums font-mono',
           lossRate >= 5
-            ? 'text-red-500 font-semibold'
-            : 'text-slate-600 dark:text-slate-400 font-normal',
+            ? 'text-md-error font-semibold'
+            : 'text-md-on-surface-variant font-normal',
         )}
       >
         {lossRate.toFixed(1)}%
@@ -952,17 +635,15 @@ function LatencyStatsRow({
 
 function GlassBadge({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <Badge
-      variant="outline"
+    <span
       className={cn(
-        'text-[10px] px-2.5 py-0.5 rounded-full',
-        'bg-white/40 dark:bg-white/10 border-white/70 dark:border-white/20',
-        'text-slate-800 dark:text-slate-200 uppercase tracking-wide font-medium',
+        'inline-flex items-center gap-1 text-[10px] px-2.5 py-0.5 rounded-full',
+        'bg-md-surface-container text-md-on-surface-variant uppercase tracking-wide font-medium',
         className,
       )}
     >
       {children}
-    </Badge>
+    </span>
   )
 }
 
@@ -977,25 +658,25 @@ function CostSection({ meta }: { meta: NodeMeta }) {
   if (days == null) daysLabel = '未设置'
   else if (days < 0) {
     daysLabel = `已过期 ${Math.abs(days)} 天`
-    daysClass = 'text-red-500'
+    daysClass = 'text-md-error'
   } else if (days <= 7) {
     daysLabel = `${days} 天`
-    daysClass = 'text-red-500'
+    daysClass = 'text-md-error'
   } else if (days <= 30) {
     daysLabel = `${days} 天`
-    daysClass = 'text-orange-500'
+    daysClass = 'text-md-warn'
   } else {
     daysLabel = `${days} 天`
   }
 
   const barColor =
     days == null || days < 0
-      ? 'bg-slate-400 dark:bg-slate-600'
+      ? 'bg-md-outline'
       : days <= 7
-        ? 'bg-red-500'
+        ? 'bg-md-error'
         : days <= 30
-          ? 'bg-orange-500'
-          : 'bg-emerald-500'
+          ? 'bg-md-warn'
+          : 'bg-md-ok'
 
   return (
     <Section title="账单与费用">
@@ -1007,13 +688,13 @@ function CostSection({ meta }: { meta: NodeMeta }) {
 
         {meta.expireTime && days != null && (
           <div className="mt-4 px-1">
-            <div className="h-2 w-full rounded-full bg-black/5 dark:bg-slate-800/80 overflow-hidden">
+            <div className="md-progress-track">
               <div
                 className={cn('h-full rounded-full transition-all duration-500', barColor)}
                 style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
               />
             </div>
-            <div className="text-[10px] font-mono text-center text-slate-500 dark:text-slate-400 mt-2 font-normal">
+            <div className="text-[10px] font-mono text-center text-md-on-surface-variant mt-2 font-normal">
               周期剩余 {progress.toFixed(0)}%
             </div>
           </div>

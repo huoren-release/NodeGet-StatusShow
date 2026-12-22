@@ -3,7 +3,6 @@ import { AlertTriangle, Loader2 } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from './components/ui/alert'
 import { useConfig } from './hooks/useConfig'
 import { useNodes } from './hooks/useNodes'
-import { Background } from './components/Background'
 import { Navbar } from './components/Navbar'
 import { Footer } from './components/Footer'
 import { NodeCard } from './components/NodeCard'
@@ -12,6 +11,7 @@ import { NodeDetail } from './components/NodeDetail'
 import { TagFilter } from './components/TagFilter'
 import { RegionFilter } from './components/RegionFilter'
 import { OverviewCard } from './components/OverviewCard'
+import { ViewToggle } from './components/ViewToggle'
 
 const WorldMap = lazy(() =>
   import('./components/WorldMap').then(m => ({ default: m.WorldMap })),
@@ -165,7 +165,7 @@ export function App() {
 
   if (configError) {
     return (
-      <div className="h-full w-full flex items-center justify-center p-8">
+      <div className="min-h-[100dvh] w-full flex items-center justify-center p-8">
         <Alert variant="destructive" className="max-w-lg">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>加载 config.json 失败</AlertTitle>
@@ -177,7 +177,7 @@ export function App() {
 
   if (!config) {
     return (
-      <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+      <div className="min-h-[100dvh] w-full flex items-center justify-center text-md-on-surface-variant">
         加载中…
       </div>
     )
@@ -188,94 +188,85 @@ export function App() {
   const hasErrors = errors.length > 0
 
   return (
-    <div className="fixed inset-0 h-full w-full overflow-hidden flex flex-col select-none">
-      <Background />
-      
-      {/* 顶部悬浮导航 */}
+    <div className="min-h-[100dvh] w-full flex flex-col select-none bg-md-surface text-md-on-surface">
       <Navbar
         siteName={config.user_preferences.site_name || '你没设置'}
         logo={logo}
         query={query}
         onQuery={setQuery}
-        view={view}
-        onView={setView}
         sort={sort}
         onSort={setSort}
-        hidden={Boolean(selected)}
       />
 
-      {/* 独立滚动区域：flex 纵向等距排列 */}
-      <div className="flex-1 w-full overflow-y-auto overscroll-contain">
-        <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-20 pb-28 flex flex-col gap-4">
-          {/* 全局概览卡片 */}
-          {!empty && <OverviewCard nodes={rawNodeList} />}
+      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 pb-16 flex flex-col gap-5">
+        {!empty && <OverviewCard nodes={rawNodeList} />}
 
-          {/* 地区胶囊 */}
-          {!empty && (
+        {!empty && (
+          <section className="flex items-center justify-between gap-3 flex-wrap">
             <RegionFilter
               regions={regions.list}
               total={regions.total}
               active={activeRegion}
               onChange={setActiveRegion}
             />
-          )}
+            <ViewToggle value={view} onChange={setView} />
+          </section>
+        )}
 
-          {/* 标签过滤 */}
-          {!empty && allTags.length > 0 && (
-            <TagFilter tags={allTags} active={activeTag} onChange={setActiveTag} />
-          )}
+        {!empty && allTags.length > 0 && (
+          <TagFilter tags={allTags} active={activeTag} onChange={setActiveTag} />
+        )}
 
-          {empty && !hasErrors && (
-            <div className="py-24 flex flex-col items-center gap-3 text-muted-foreground">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <span className="text-sm">连接后端中…</span>
-            </div>
-          )}
+        {empty && !hasErrors && (
+          <div className="py-24 flex flex-col items-center gap-3 text-md-on-surface-variant">
+            <Loader2 className="h-8 w-8 animate-spin text-md-primary" />
+            <span className="text-sm">连接后端中…</span>
+          </div>
+        )}
 
-          {empty && hasErrors && (
-            <div className="py-20 text-center text-muted-foreground">暂无节点</div>
-          )}
+        {empty && hasErrors && (
+          <div className="py-20 text-center text-md-on-surface-variant">暂无节点</div>
+        )}
 
-          {!empty && view === 'cards' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {list.map(n => (
-                <NodeCard key={n.uuid} node={n} />
-              ))}
-            </div>
-          )}
-          {!empty && view === 'table' && <NodeTable nodes={list} onOpen={setSelected} />}
-          {!empty && view === 'map' && (
-            <Suspense
-              fallback={
-                <div className="py-24 flex items-center justify-center text-sm text-muted-foreground">
-                  <Loader2 className="h-5 w-5 animate-spin mr-2" /> 加载地图中…
-                </div>
-              }
-            >
-              <WorldMap nodes={list} onOpen={setSelected} />
-            </Suspense>
-          )}
+        {!empty && view === 'cards' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+            {list.map(n => (
+              <NodeCard key={n.uuid} node={n} />
+            ))}
+          </div>
+        )}
+        {!empty && view === 'table' && <NodeTable nodes={list} onOpen={setSelected} />}
+        {!empty && view === 'map' && (
+          <Suspense
+            fallback={
+              <div className="py-24 flex items-center justify-center text-sm text-md-on-surface-variant">
+                <Loader2 className="h-5 w-5 animate-spin mr-2" /> 加载地图中…
+              </div>
+            }
+          >
+            <WorldMap nodes={list} onOpen={setSelected} />
+          </Suspense>
+        )}
 
-          {hasErrors && (
-            <Alert variant="warning">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>{errors.length} 个后端错误</AlertTitle>
-              <AlertDescription>
-                <ul className="list-disc pl-5 space-y-1 mt-2">
-                  {errors.map((e, i) => (
-                    <li key={i}>
-                      <b>{e.source}</b>：
-                      {e.error instanceof Error ? e.error.message : String(e.error)}
-                    </li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          )}
+        {hasErrors && (
+          <Alert variant="warning">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>{errors.length} 个后端错误</AlertTitle>
+            <AlertDescription>
+              <ul className="list-disc pl-5 space-y-1 mt-2">
+                {errors.map((e, i) => (
+                  <li key={i}>
+                    <b>{e.source}</b>：
+                    {e.error instanceof Error ? e.error.message : String(e.error)}
+                  </li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
+        )}
 
-          <Footer text={config.user_preferences.footer} repo={config.repository} dist_page={config.dist_page}/>
-        </main>
-      </div>
+        <Footer text={config.user_preferences.footer} repo={config.repository} dist_page={config.dist_page} />
+      </main>
 
       <NodeDetail
         node={selectedNode}
