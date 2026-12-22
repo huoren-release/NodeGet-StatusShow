@@ -1,9 +1,11 @@
-import { ArrowDown, ArrowUp, Clock } from 'lucide-react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Flag } from './Flag'
-import { bytes, pct, relativeAge, uptime } from '../utils/format'
+import { bytes, pct, uptime } from '../utils/format'
 import { deriveUsage, displayName, distroLogo, osLabel, virtLabel } from '../utils/derive'
 import { cn } from '../utils/cn'
-import type { Node } from '../types'
+import { useTriLatency } from '../hooks/useTriLatency'
+import type { BackendPool } from '../api/pool'
+import type { Node, TaskQueryResult } from '../types'
 
 function statusStyle(online: boolean) {
   if (online) {
@@ -22,8 +24,62 @@ function statusStyle(online: boolean) {
   }
 }
 
-export function NodeCard({ node }: { node: Node }) {
+const CARRIERS = ['电信', '联通', '移动'] as const
+const DOT_COUNT = 12
+const HIGH_LATENCY_MS = 200
+
+type DotState = 'ok' | 'warn' | 'down' | 'empty'
+
+function compactUptime(seconds?: number | null) {
+  if (!seconds || seconds <= 0) return null
+  const d = Math.floor(seconds / 86400)
+  if (d > 0) return `${d}d`
+  const h = Math.floor((seconds % 86400) / 3600)
+  if (h > 0) return `${h}h`
+  return `${Math.floor((seconds % 3600) / 60)}m`
+}
+
+function carrierSummary(rows: TaskQueryResult[], carrier: string) {
+  const list = rows
+    .filter(r => (r.cron_source || '').includes(carrier))
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .slice(-DOT_COUNT)
+
+  const dots: DotState[] = list.map(r => {
+    const v = r.success ? r.task_event_result?.tcp_ping : null
+    if (typeof v !== 'number' || !Number.isFinite(v)) return 'down'
+    return v >= HIGH_LATENCY_MS ? 'warn' : 'ok'
+  })
+
+  let latest: number | null = null
+  for (let i = list.length - 1; i >= 0; i--) {
+    const v = list[i].success ? list[i].task_event_result?.tcp_ping : null
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      latest = v
+      break
+    }
+  }
+
+  const loss = list.length ? (dots.filter(d => d === 'down').length / list.length) * 100 : null
+  const padded: DotState[] = [
+    ...(Array(Math.max(0, DOT_COUNT - dots.length)).fill('empty') as DotState[]),
+    ...dots,
+  ]
+
+  return { dots: padded, latest, loss }
+}
+
+const DOT_COLORS: Record<DotState, string> = {
+  ok: 'var(--md-ok)',
+  warn: 'var(--md-warn)',
+  down: 'var(--md-error)',
+  empty: 'var(--md-outline-variant)',
+}
+
+export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null }) {
   const u = deriveUsage(node)
+  const latencyRows = useTriLatency(pool, node.source ?? null, node.uuid ?? null, node.online)
+  const summaries = CARRIERS.map(carrier => ({ carrier, ...carrierSummary(latencyRows, carrier) }))
   const tags = Array.isArray(node.meta?.tags) ? node.meta.tags : []
   const os =
     [node.static?.system?.system_name, node.static?.system?.system_os_version]
@@ -77,9 +133,14 @@ export function NodeCard({ node }: { node: Node }) {
           <span
             className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full shrink-0"
             style={{ background: st.bg, color: st.fg }}
+            title={node.online && u.uptime ? `在线 ${uptime(u.uptime)}` : st.label}
           >
             <span className="status-dot" style={{ background: st.dot }} />
-            <span>{st.label}</span>
+            <span>
+              {node.online
+                ? compactUptime(u.uptime) ?? st.label
+                : st.label}
+            </span>
           </span>
         </div>
 
@@ -138,21 +199,49 @@ export function NodeCard({ node }: { node: Node }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-center tabular-nums">
-            <div className="md-ping-tile rounded-xl py-2 px-1">
-              <div className="text-[11px] text-md-on-surface-variant inline-flex items-center gap-1">
-                <Clock className="h-3 w-3" /> 在线时长
-              </div>
-              <div className="text-xs sm:text-sm font-semibold mt-0.5 text-md-on-surface">
-                {uptime(u.uptime)}
-              </div>
+          <div className="space-y-1.5 tabular-nums">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-md-on-surface-variant">
+                三网延迟·丢包
+              </span>
+              <span className="flex items-center gap-2 text-[10px] text-md-on-surface-variant">
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: 'var(--md-ok)' }} />
+                  正常
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: 'var(--md-warn)' }} />
+                  高延迟
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: 'var(--md-error)' }} />
+                  丢包
+                </span>
+              </span>
             </div>
-            <div className="md-ping-tile rounded-xl py-2 px-1">
-              <div className="text-[11px] text-md-on-surface-variant">最近更新</div>
-              <div className="text-xs sm:text-sm font-semibold mt-0.5 text-md-on-surface">
-                {relativeAge(u.ts)}
+            {summaries.map(({ carrier, dots, latest, loss }) => (
+              <div
+                key={carrier}
+                className="md-ping-tile rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-[11px]"
+              >
+                <span className="font-semibold text-md-on-surface w-7 shrink-0">{carrier}</span>
+                <span className="flex items-center gap-[3px] flex-1 min-w-0">
+                  {dots.map((d, i) => (
+                    <i
+                      key={i}
+                      className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ background: DOT_COLORS[d] }}
+                    />
+                  ))}
+                </span>
+                <span className="font-semibold text-md-on-surface text-right w-11 shrink-0">
+                  {latest != null ? `${Math.round(latest)}ms` : '—'}
+                </span>
+                <span className="text-md-on-surface-variant text-right w-9 shrink-0">
+                  {loss != null ? `${loss.toFixed(1)}%` : '—'}
+                </span>
               </div>
-            </div>
+            ))}
           </div>
         </div>
 
