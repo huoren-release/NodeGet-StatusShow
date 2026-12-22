@@ -41,8 +41,6 @@ export function buildEnvConfigOld() {
 
   const envConfig = {
     user_preferences: removeEmptyValue({
-      site_name: process.env.SITE_NAME,
-      site_logo: process.env.SITE_LOGO,
       footer: process.env.SITE_FOOTER
     }),
     site_tokens: siteTokens
@@ -55,10 +53,10 @@ export function buildEnvConfig() {
   if (process.env.NODEGET_CONFIG) {
     try {
       const config = JSON.parse(process.env.NODEGET_CONFIG)
-      if (!config.user_preferences || !Array.isArray(config.site_tokens)) {
+      if (!Array.isArray(config.site_tokens)) {
         throw "bad config environment variable"
       }
-      return config
+      return { ...config, user_preferences: config.user_preferences || {} }
     } catch (error) {
       console.error(error)
       return {

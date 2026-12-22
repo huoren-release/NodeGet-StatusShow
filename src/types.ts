@@ -106,7 +106,7 @@ export interface ThemeConfig {
 }
 
 export interface UserConfig {
-  "user_preferences":{
+  "user_preferences"?:{
     site_name?: string
     site_logo?: string
     footer?: string

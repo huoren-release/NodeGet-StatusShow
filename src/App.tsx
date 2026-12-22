@@ -19,7 +19,8 @@ const WorldMap = lazy(() =>
 import { deriveUsage, displayName } from './utils/derive'
 import type { Sort, View } from './types'
 
-const DEFAULT_LOGO = `${import.meta.env.BASE_URL}logo.png`
+const SITE_NAME = '哪吒探针'
+const SITE_LOGO = 'https://nezha.wiki/logo.png'
 const VIEW_KEY = 'nodeget.view'
 const SORT_KEY = 'nodeget.sort'
 
@@ -183,15 +184,14 @@ export function App() {
     )
   }
 
-  const logo = config.user_preferences.site_logo || DEFAULT_LOGO
   const empty = list.length === 0
   const hasErrors = errors.length > 0
 
   return (
     <div className="min-h-[100dvh] w-full flex flex-col select-none bg-md-surface text-md-on-surface">
       <Navbar
-        siteName={config.user_preferences.site_name || '你没设置'}
-        logo={logo}
+        siteName={SITE_NAME}
+        logo={SITE_LOGO}
         query={query}
         onQuery={setQuery}
         sort={sort}
@@ -265,7 +265,7 @@ export function App() {
           </Alert>
         )}
 
-        <Footer text={config.user_preferences.footer} repo={config.repository} dist_page={config.dist_page} />
+        <Footer text={config.user_preferences?.footer} repo={config.repository} dist_page={config.dist_page} />
       </main>
 
       <NodeDetail

@@ -9,20 +9,6 @@
     "version": "0.0.1",
     "items": [
       {
-        "key": "site_name",
-        "name": "站点标题",
-        "type": "string",
-        "default": "NodeGet Status",
-        "help": "输入站点标题"
-      },
-      {
-        "key": "site_logo",
-        "name": "站点图标",
-        "type": "string",
-        "default": "",
-        "help": "输入站点图标链接，留空则使用默认"
-      },
-      {
         "key": "footer",
         "name": "页脚文本",
         "type": "string",
