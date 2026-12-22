@@ -40,6 +40,8 @@
     --md-map-bg: #f4e3ea;
     --md-map-land: #d9b4c3;
     --md-map-stroke: #f4e3ea;
+    --md-logo-bg: #ffc9db;
+    --md-logo-filter: brightness(0.62) saturate(1.15);
 
     /* Legacy design tokens mapped to MD3 */
     --background: 332 45% 94%;
@@ -98,6 +100,8 @@
     --md-map-bg: #1a1115;
     --md-map-land: #44313a;
     --md-map-stroke: #1a1115;
+    --md-logo-bg: #3a1c2b;
+    --md-logo-filter: brightness(1.12);
 
     --background: 330 21% 5%;
     --foreground: 338 58% 96%;
