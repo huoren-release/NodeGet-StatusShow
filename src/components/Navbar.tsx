@@ -75,7 +75,7 @@ export function Navbar({ siteName, logo, query, onQuery, sort, onSort }: Props) 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-5 flex items-center justify-between gap-3">
         <a href="./" className="flex items-center gap-3 min-w-0">
           <div
-            className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden"
+            className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden ring-1 ring-black/10 dark:ring-white/15"
             style={{ background: 'var(--md-logo-bg)', color: 'var(--md-on-primary-container)' }}
           >
             {logo ? (
