@@ -290,11 +290,12 @@ function Metric({
   return (
     <div>
       <div className="flex items-center justify-between gap-2 text-xs mb-1.5 tabular-nums">
-        <span className="font-medium text-md-on-surface-variant shrink-0">{label}</span>
-        <span className="min-w-0 truncate text-right">
+        <span className="inline-flex items-baseline gap-1.5 min-w-0 shrink-0">
+          <span className="font-medium text-md-on-surface-variant">{label}</span>
+          <span className="text-md-outline-variant">•</span>
           <strong className="text-md-on-surface">{overrideValueText ?? pct(value)}</strong>
-          {meta && <span className="ml-1 text-md-on-surface-variant">{meta}</span>}
         </span>
+        {meta && <span className="min-w-0 truncate text-right text-md-on-surface-variant">{meta}</span>}
       </div>
       <div className="md-progress-track">
         <div className="md-progress-fill" style={{ width: `${pctVal}%`, background: fill }} />
