@@ -40,6 +40,9 @@
     --md-map-bg: #f4e3ea;
     --md-map-land: #d9b4c3;
     --md-map-stroke: #f4e3ea;
+    --md-lat-ok: #16a34a;
+    --md-lat-warn: #eab308;
+    --md-lat-down: #dc2626;
     --md-logo-bg: #ffc9db;
     --md-logo-filter: brightness(0.62) saturate(1.15);
 
@@ -100,6 +103,9 @@
     --md-map-bg: #1a1115;
     --md-map-land: #44313a;
     --md-map-stroke: #1a1115;
+    --md-lat-ok: #4ade80;
+    --md-lat-warn: #facc15;
+    --md-lat-down: #f87171;
     --md-logo-bg: #3a1c2b;
     --md-logo-filter: brightness(1.12);
 

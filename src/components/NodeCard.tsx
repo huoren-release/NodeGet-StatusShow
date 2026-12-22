@@ -70,9 +70,9 @@ function carrierSummary(rows: TaskQueryResult[], carrier: string) {
 }
 
 const DOT_COLORS: Record<DotState, string> = {
-  ok: 'var(--md-ok)',
-  warn: 'var(--md-warn)',
-  down: 'var(--md-error)',
+  ok: 'var(--md-lat-ok)',
+  warn: 'var(--md-lat-warn)',
+  down: 'var(--md-lat-down)',
   empty: 'var(--md-outline-variant)',
 }
 
@@ -206,15 +206,15 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
               </span>
               <span className="flex items-center gap-2 text-[10px] text-md-on-surface-variant">
                 <span className="inline-flex items-center gap-1">
-                  <i className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: 'var(--md-ok)' }} />
+                  <i className="inline-block w-2 h-2 rounded-full" style={{ background: 'var(--md-lat-ok)' }} />
                   正常
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <i className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: 'var(--md-warn)' }} />
+                  <i className="inline-block w-2 h-2 rounded-full" style={{ background: 'var(--md-lat-warn)' }} />
                   高延迟
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <i className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: 'var(--md-error)' }} />
+                  <i className="inline-block w-2 h-2 rounded-full" style={{ background: 'var(--md-lat-down)' }} />
                   丢包
                 </span>
               </span>
@@ -225,11 +225,11 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
                 className="md-ping-tile rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-[11px]"
               >
                 <span className="font-semibold text-md-on-surface w-7 shrink-0">{carrier}</span>
-                <span className="flex items-center gap-[3px] flex-1 min-w-0">
+                <span className="flex items-center gap-[2px] flex-1 min-w-0">
                   {dots.map((d, i) => (
                     <i
                       key={i}
-                      className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
+                      className="inline-block w-2 h-2 rounded-full shrink-0"
                       style={{ background: DOT_COLORS[d] }}
                     />
                   ))}
