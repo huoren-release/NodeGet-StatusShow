@@ -3,10 +3,10 @@ import { taskQuery } from '../api/methods'
 import type { BackendPool } from '../api/pool'
 import type { TaskQueryResult } from '../types'
 
-const REFRESH_MS = 20_000
-const QUERY_TIMEOUT_MS = 15_000
-const WINDOW_MS = 15 * 60 * 1000
-const SAMPLE_LIMIT = 300
+const REFRESH_MS = 60_000
+const QUERY_TIMEOUT_MS = 20_000
+const WINDOW_MS = 60 * 60 * 1000
+const SAMPLE_LIMIT = 1000
 
 function clean(rows: TaskQueryResult[] | undefined): TaskQueryResult[] {
   const map = new Map<string, TaskQueryResult>()

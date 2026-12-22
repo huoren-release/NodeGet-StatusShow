@@ -39,34 +39,42 @@ function compactUptime(seconds?: number | null) {
   return `${Math.floor((seconds % 3600) / 60)}m`
 }
 
+function sampleValue(row: TaskQueryResult): number | null {
+  const v = row.success ? row.task_event_result?.tcp_ping : null
+  return typeof v === 'number' && Number.isFinite(v) ? v : null
+}
+
 function carrierSummary(rows: TaskQueryResult[], carrier: string) {
   const list = rows
     .filter(r => (r.cron_source || '').includes(carrier))
     .sort((a, b) => a.timestamp - b.timestamp)
-    .slice(-DOT_COUNT)
 
-  const dots: DotState[] = list.map(r => {
-    const v = r.success ? r.task_event_result?.tcp_ping : null
-    if (typeof v !== 'number' || !Number.isFinite(v)) return 'down'
-    return v >= HIGH_LATENCY_MS ? 'warn' : 'ok'
-  })
-
-  let latest: number | null = null
-  for (let i = list.length - 1; i >= 0; i--) {
-    const v = list[i].success ? list[i].task_event_result?.tcp_ping : null
-    if (typeof v === 'number' && Number.isFinite(v)) {
-      latest = v
-      break
-    }
+  const values: number[] = []
+  for (const r of list) {
+    const v = sampleValue(r)
+    if (v != null) values.push(v)
   }
 
-  const loss = list.length ? (dots.filter(d => d === 'down').length / list.length) * 100 : null
+  const avg = values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null
+  const loss = list.length ? ((list.length - values.length) / list.length) * 100 : null
+
+  const count = Math.min(DOT_COUNT, list.length)
+  const sampled = count
+    ? Array.from({ length: count }, (_, i) =>
+        list[Math.round((i * (list.length - 1)) / Math.max(1, count - 1))],
+      )
+    : []
+  const dots: DotState[] = sampled.map(r => {
+    const v = sampleValue(r)
+    if (v == null) return 'down'
+    return v >= HIGH_LATENCY_MS ? 'warn' : 'ok'
+  })
   const padded: DotState[] = [
     ...(Array(Math.max(0, DOT_COUNT - dots.length)).fill('empty') as DotState[]),
     ...dots,
   ]
 
-  return { dots: padded, latest, loss }
+  return { dots: padded, avg, loss }
 }
 
 const DOT_COLORS: Record<DotState, string> = {
@@ -219,7 +227,7 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
                 </span>
               </span>
             </div>
-            {summaries.map(({ carrier, dots, latest, loss }) => (
+            {summaries.map(({ carrier, dots, avg, loss }) => (
               <div
                 key={carrier}
                 className="md-ping-tile rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-[11px]"
@@ -235,7 +243,7 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
                   ))}
                 </span>
                 <span className="font-semibold text-md-on-surface text-right w-11 shrink-0">
-                  {latest != null ? `${Math.round(latest)}ms` : '—'}
+                  {avg != null ? `${Math.round(avg)}ms` : '—'}
                 </span>
                 <span className="text-md-on-surface-variant text-right w-9 shrink-0">
                   {loss != null ? `${loss.toFixed(1)}%` : '—'}
