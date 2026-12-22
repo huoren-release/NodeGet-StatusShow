@@ -118,20 +118,22 @@ export function NodeCard({ node }: { node: Node }) {
 
         <div className="md-tonal-box p-3.5 space-y-3 mt-auto">
           <div
-            className="pb-2.5 space-y-1.5"
+            className="pb-2.5"
             style={{ borderBottom: '1px solid var(--md-outline-variant)' }}
           >
-            <div className="text-xs text-md-on-surface-variant">实时速率</div>
             <div className="flex items-center justify-between gap-2 text-xs font-medium tabular-nums">
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <ArrowUp className="h-3 w-3 text-md-primary" />
-                <span className="text-md-primary">上行</span>
-                <span className="text-md-on-surface">{bytes(u.netOut || 0)}/s</span>
-              </span>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <ArrowDown className="h-3 w-3 text-md-on-surface-variant" />
-                <span className="text-md-on-surface-variant">下行</span>
-                <span className="text-md-on-surface">{bytes(u.netIn || 0)}/s</span>
+              <span className="text-md-primary font-semibold whitespace-nowrap">实时速率</span>
+              <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1">
+                  <ArrowUp className="h-3 w-3 text-md-on-surface-variant" />
+                  <span className="text-md-on-surface-variant">上行</span>
+                  <span className="text-md-on-surface">{bytes(u.netOut || 0)}/s</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <ArrowDown className="h-3 w-3 text-md-on-surface-variant" />
+                  <span className="text-md-on-surface-variant">下行</span>
+                  <span className="text-md-on-surface">{bytes(u.netIn || 0)}/s</span>
+                </span>
               </span>
             </div>
           </div>
