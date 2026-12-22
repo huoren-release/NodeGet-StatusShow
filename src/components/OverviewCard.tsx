@@ -7,7 +7,7 @@ interface Props {
   nodes: Node[]
 }
 
-function CircularRing({ pct, size = 50 }: { pct: number; size?: number }) {
+function CircularRing({ pct, size = 44 }: { pct: number; size?: number }) {
   const r = 17
   const c = 2 * Math.PI * r
   const value = Math.max(0, Math.min(100, pct))
@@ -78,14 +78,14 @@ export function OverviewCard({ nodes }: Props) {
   const totalTraffic = stats.totalRecv + stats.totalTrans
 
   return (
-    <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div className="md-summary-card p-4 sm:p-5 flex flex-col justify-between">
+    <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between">
         <div className="text-xs font-medium text-md-on-surface-variant">节点状态</div>
-        <div className="flex items-baseline gap-2 mt-1.5 tabular-nums">
-          <span className="text-2xl sm:text-3xl font-semibold text-md-on-surface">{stats.online}</span>
+        <div className="flex items-baseline gap-2 mt-1 tabular-nums">
+          <span className="text-xl sm:text-2xl font-semibold text-md-on-surface">{stats.online}</span>
           <span className="text-sm text-md-on-surface-variant">/ {stats.total} 在线</span>
         </div>
-        <div className="flex items-center gap-1.5 mt-2.5">
+        <div className="flex items-center gap-1.5 mt-2">
           {stats.nodes.map(n => (
             <span
               key={n.uuid}
@@ -97,12 +97,12 @@ export function OverviewCard({ nodes }: Props) {
         </div>
       </div>
 
-      <div className="md-summary-card p-4 sm:p-5 flex flex-col justify-between">
+      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between">
         <div className="text-xs font-medium text-md-on-surface-variant">实时速率</div>
-        <div className="text-2xl sm:text-3xl font-semibold mt-1.5 tabular-nums text-md-primary">
+        <div className="text-xl sm:text-2xl font-semibold mt-1 tabular-nums text-md-primary">
           {bytes(stats.totalNetIn + stats.totalNetOut)}/s
         </div>
-        <div className="flex flex-col gap-1 mt-2 text-xs tabular-nums text-md-on-surface-variant">
+        <div className="flex flex-col gap-0.5 mt-1.5 text-xs tabular-nums text-md-on-surface-variant">
           <div className="flex items-center justify-between gap-2">
             <span>↑ 上行</span>
             <span className="text-md-on-surface">{bytes(stats.totalNetOut)}/s</span>
@@ -114,25 +114,25 @@ export function OverviewCard({ nodes }: Props) {
         </div>
       </div>
 
-      <div className="md-summary-card p-4 sm:p-5 flex items-center justify-between gap-3">
+      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex items-center justify-between gap-3">
         <div>
           <div className="text-xs font-medium text-md-on-surface-variant">平均 CPU 负载</div>
-          <div className="text-2xl sm:text-3xl font-semibold mt-1.5 tabular-nums text-md-on-surface">
+          <div className="text-xl sm:text-2xl font-semibold mt-1 tabular-nums text-md-on-surface">
             {stats.avgCpu}%
           </div>
-          <div className="text-xs mt-1.5 text-md-on-surface-variant">
+          <div className="text-xs mt-1 text-md-on-surface-variant">
             {stats.avgCpu > 60 ? '部分节点负载偏高' : '整体运行平稳'}
           </div>
         </div>
         <CircularRing pct={stats.avgCpu} />
       </div>
 
-      <div className="md-summary-card p-4 sm:p-5 flex flex-col justify-between">
+      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between">
         <div className="text-xs font-medium text-md-on-surface-variant">累计流量</div>
-        <div className="text-2xl sm:text-3xl font-semibold mt-1.5 tabular-nums text-md-on-surface">
+        <div className="text-xl sm:text-2xl font-semibold mt-1 tabular-nums text-md-on-surface">
           {bytes(totalTraffic)}
         </div>
-        <div className="flex flex-col gap-1 mt-2 text-xs tabular-nums text-md-on-surface-variant">
+        <div className="flex flex-col gap-0.5 mt-1.5 text-xs tabular-nums text-md-on-surface-variant">
           <div className="flex items-center justify-between gap-2">
             <span>↑ 上行</span>
             <span className="text-md-on-surface">{bytes(stats.totalTrans)}</span>

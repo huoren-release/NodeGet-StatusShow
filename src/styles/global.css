@@ -168,15 +168,21 @@
   cursor: pointer;
 }
 
-.md-card-interactive:hover {
-  background: var(--md-surface-container-low);
+.md-card-interactive:hover,
+.md-card-interactive:focus-visible,
+.md-card-interactive:active {
+  background: var(--md-surface-container);
+  border-color: var(--md-outline);
   transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(190, 62, 111, 0.09);
+  box-shadow: 0 8px 22px rgba(190, 62, 111, 0.14);
 }
 
-.dark .md-card-interactive:hover {
-  background: var(--md-surface-container);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+.dark .md-card-interactive:hover,
+.dark .md-card-interactive:focus-visible,
+.dark .md-card-interactive:active {
+  background: var(--md-surface-container-high);
+  border-color: var(--md-outline);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
 .md-tonal-box {
@@ -203,7 +209,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  background: var(--md-surface-container-low);
+  background: var(--md-surface-container-lowest);
   border: 1px solid var(--md-card-border);
   border-radius: 20px;
   cursor: pointer;
@@ -212,15 +218,18 @@
 
 .md-map-row:hover {
   background: var(--md-surface-container);
+  border-color: var(--md-outline);
   transform: translateY(-1px);
 }
 
 .dark .md-map-row {
-  background: var(--md-surface-container);
+  background: var(--md-surface-container-high);
+  border-color: var(--md-outline-variant);
 }
 
 .dark .md-map-row:hover {
-  background: var(--md-surface-container-high);
+  background: #46333c;
+  border-color: var(--md-outline);
 }
 
 .md-summary-card {
@@ -359,13 +368,19 @@
   outline: none;
 }
 
-.md-search:focus {
+.md-search:focus-within {
   background: var(--md-surface-container-lowest);
   border-color: var(--md-primary);
 }
 
-.dark .md-search:focus {
+.dark .md-search:focus-within {
   background: var(--md-surface-container-high);
+}
+
+.md-search input:focus,
+.md-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 /* MD3 Dropdown Menu */

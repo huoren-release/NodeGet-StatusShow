@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Search as SearchIcon, X } from 'lucide-react'
 import { ThemeToggle } from './ThemeToggle'
 import { SortMenu } from './SortMenu'
@@ -35,15 +34,12 @@ function ChickenIcon({ className = 'w-5 h-5' }: { className?: string }) {
 }
 
 export function Navbar({ siteName, logo, query, onQuery, sort, onSort }: Props) {
-  const [mobileSearch, setMobileSearch] = useState(false)
-
   const searchInput = (
     <>
       <SearchIcon className="h-4 w-4 text-md-on-surface-variant shrink-0" />
       <input
         type="text"
         name="site-search"
-        id="site-search"
         value={query}
         onChange={e => onQuery(e.target.value)}
         placeholder="搜索节点名称、地区或系统…"
@@ -94,16 +90,6 @@ export function Navbar({ siteName, logo, query, onQuery, sort, onSort }: Props) 
             {searchInput}
           </div>
 
-          <button
-            type="button"
-            className="md-icon-btn md:hidden"
-            onClick={() => setMobileSearch(v => !v)}
-            aria-label="搜索"
-            aria-expanded={mobileSearch}
-          >
-            <SearchIcon className="h-4 w-4" />
-          </button>
-
           <a
             href="https://alice.123906.xyz/chicken/"
             target="_blank"
@@ -120,11 +106,9 @@ export function Navbar({ siteName, logo, query, onQuery, sort, onSort }: Props) 
         </div>
       </div>
 
-      {mobileSearch && (
-        <div className="md:hidden px-4 pb-4">
-          <div className="flex items-center gap-2 md-search h-11 px-3.5 w-full">{searchInput}</div>
-        </div>
-      )}
+      <div className="md:hidden px-4 pb-4">
+        <div className="flex items-center gap-2 md-search h-10 px-3.5 w-full">{searchInput}</div>
+      </div>
     </header>
   )
 }
