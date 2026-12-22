@@ -122,21 +122,17 @@ export function NodeCard({ node }: { node: Node }) {
             style={{ borderBottom: '1px solid var(--md-outline-variant)' }}
           >
             <div className="text-xs text-md-on-surface-variant">实时速率</div>
-            <div className="flex flex-col gap-1 text-xs font-medium tabular-nums">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 text-md-primary">
-                  <ArrowUp className="h-3 w-3" />
-                  上行
-                </span>
+            <div className="flex items-center justify-between gap-2 text-xs font-medium tabular-nums">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <ArrowUp className="h-3 w-3 text-md-primary" />
+                <span className="text-md-primary">上行</span>
                 <span className="text-md-on-surface">{bytes(u.netOut || 0)}/s</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 text-md-on-surface">
-                  <ArrowDown className="h-3 w-3" />
-                  下行
-                </span>
+              </span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <ArrowDown className="h-3 w-3 text-md-on-surface-variant" />
+                <span className="text-md-on-surface-variant">下行</span>
                 <span className="text-md-on-surface">{bytes(u.netIn || 0)}/s</span>
-              </div>
+              </span>
             </div>
           </div>
 
