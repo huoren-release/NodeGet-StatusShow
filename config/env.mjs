@@ -40,9 +40,7 @@ export function buildEnvConfigOld() {
   }
 
   const envConfig = {
-    user_preferences: removeEmptyValue({
-      footer: process.env.SITE_FOOTER
-    }),
+    user_preferences: {},
     site_tokens: siteTokens
   }
 

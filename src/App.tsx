@@ -20,7 +20,8 @@ import { deriveUsage, displayName } from './utils/derive'
 import type { Sort, View } from './types'
 
 const SITE_NAME = '哪吒探针'
-const SITE_LOGO = 'https://nezha.wiki/logo.png'
+const SITE_LOGO = `${import.meta.env.BASE_URL}logo.png`
+const FOOTER_TEXT = 'Powerd By Nezha'
 const VIEW_KEY = 'nodeget.view'
 const SORT_KEY = 'nodeget.sort'
 
@@ -265,7 +266,7 @@ export function App() {
           </Alert>
         )}
 
-        <Footer text={config.user_preferences?.footer} repo={config.repository} dist_page={config.dist_page} />
+        <Footer text={FOOTER_TEXT} repo={config.repository} dist_page={config.dist_page} />
       </main>
 
       <NodeDetail

@@ -37,7 +37,7 @@ export function Footer({
           rel="noreferrer"
           className="px-4 py-2 rounded-full font-semibold text-md-on-surface-variant hover:text-md-primary hover:bg-md-surface-container transition-colors"
         >
-          {text || 'Powered by Nezha'}
+          {text || 'Powerd By Nezha'}
         </a>
 
         {outdated && (

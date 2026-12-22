@@ -76,10 +76,10 @@ export function Navbar({ siteName, logo, query, onQuery, sort, onSort }: Props) 
         <a href="./" className="flex items-center gap-3 min-w-0">
           <div
             className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden"
-            style={{ background: 'var(--md-primary-container)', color: 'var(--md-on-primary-container)' }}
+            style={{ background: '#000', color: 'var(--md-on-primary-container)' }}
           >
             {logo ? (
-              <img src={logo} alt="" className="w-6 h-6 rounded-lg object-contain" />
+              <img src={logo} alt="" className="w-full h-full object-cover" />
             ) : (
               <span className="font-semibold text-base">{siteName.slice(0, 1)}</span>
             )}

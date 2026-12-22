@@ -7,15 +7,7 @@
   "dist_page": "https://nodeget.pages.dev",
   "user_preferences_form": {
     "version": "0.0.1",
-    "items": [
-      {
-        "key": "footer",
-        "name": "页脚文本",
-        "type": "string",
-        "default": "Powered by NodeGet",
-        "help": "输入页脚文本"
-      }
-    ]
+    "items": []
   },
   "version": "will be auto filled using version in package.json",
   "license": ""
