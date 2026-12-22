@@ -49,19 +49,21 @@ export function buildEnvConfigOld() {
 
 export function buildEnvConfig() {
   if (process.env.NODEGET_CONFIG) {
+    let config
     try {
-      const config = JSON.parse(process.env.NODEGET_CONFIG)
-      if (!Array.isArray(config.site_tokens)) {
-        throw "bad config environment variable"
-      }
-      return { ...config, user_preferences: config.user_preferences || {} }
+      config = JSON.parse(process.env.NODEGET_CONFIG)
     } catch (error) {
-      console.error(error)
-      return {
-        user_preferences: {},
-        site_tokens: []
+      throw new Error(`NODEGET_CONFIG is not valid JSON: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    if (!Array.isArray(config.site_tokens) || config.site_tokens.length === 0) {
+      throw new Error('NODEGET_CONFIG must contain a non-empty site_tokens array')
+    }
+    for (const site of config.site_tokens) {
+      if (!site || typeof site.backend_url !== 'string' || !site.backend_url || typeof site.token !== 'string' || !site.token) {
+        throw new Error('NODEGET_CONFIG site_tokens entries must include backend_url and token')
       }
     }
+    return { ...config, user_preferences: config.user_preferences || {} }
   }
 
   // For compatibility
