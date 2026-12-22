@@ -102,10 +102,15 @@ export function OverviewCard({ nodes }: Props) {
         <div className="text-2xl sm:text-3xl font-semibold mt-1.5 tabular-nums text-md-primary">
           {bytes(stats.totalNetIn + stats.totalNetOut)}/s
         </div>
-        <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-2 text-xs tabular-nums text-md-on-surface-variant">
-          <span>↑ {bytes(stats.totalNetOut)}/s</span>
-          <span>·</span>
-          <span>↓ {bytes(stats.totalNetIn)}/s</span>
+        <div className="flex flex-col gap-1 mt-2 text-xs tabular-nums text-md-on-surface-variant">
+          <div className="flex items-center justify-between gap-2">
+            <span>↑ 上行</span>
+            <span className="text-md-on-surface">{bytes(stats.totalNetOut)}/s</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span>↓ 下行</span>
+            <span className="text-md-on-surface">{bytes(stats.totalNetIn)}/s</span>
+          </div>
         </div>
       </div>
 
@@ -127,10 +132,15 @@ export function OverviewCard({ nodes }: Props) {
         <div className="text-2xl sm:text-3xl font-semibold mt-1.5 tabular-nums text-md-on-surface">
           {bytes(totalTraffic)}
         </div>
-        <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-2 text-xs tabular-nums text-md-on-surface-variant">
-          <span>上行 {bytes(stats.totalTrans)}</span>
-          <span>·</span>
-          <span>下行 {bytes(stats.totalRecv)}</span>
+        <div className="flex flex-col gap-1 mt-2 text-xs tabular-nums text-md-on-surface-variant">
+          <div className="flex items-center justify-between gap-2">
+            <span>↑ 上行</span>
+            <span className="text-md-on-surface">{bytes(stats.totalTrans)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span>↓ 下行</span>
+            <span className="text-md-on-surface">{bytes(stats.totalRecv)}</span>
+          </div>
         </div>
       </div>
     </section>
