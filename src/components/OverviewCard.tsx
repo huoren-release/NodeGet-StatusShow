@@ -79,13 +79,13 @@ export function OverviewCard({ nodes }: Props) {
 
   return (
     <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between">
+      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col">
         <div className="text-xs font-medium leading-4 text-md-on-surface-variant">节点状态</div>
         <div className="flex items-baseline gap-2 mt-1 tabular-nums">
           <span className="text-xl sm:text-2xl font-semibold leading-8 text-md-on-surface">{stats.online}</span>
           <span className="text-sm text-md-on-surface-variant">/ {stats.total} 在线</span>
         </div>
-        <div className="flex items-center gap-1.5 mt-2">
+        <div className="flex items-center gap-1.5 mt-auto pt-2">
           {stats.nodes.map(n => (
             <span
               key={n.uuid}
@@ -97,36 +97,36 @@ export function OverviewCard({ nodes }: Props) {
         </div>
       </div>
 
-      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between">
+      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col">
         <div className="text-xs font-medium leading-4 text-md-on-surface-variant">实时速率</div>
         <div className="text-xl sm:text-2xl font-semibold mt-1 leading-8 tabular-nums text-md-primary whitespace-nowrap">
           {bytes(stats.totalNetIn + stats.totalNetOut)}/s
         </div>
-        <div className="flex items-center gap-2.5 mt-0.5 text-xs tabular-nums text-md-on-surface-variant whitespace-nowrap">
+        <div className="flex items-center gap-2.5 mt-auto pt-0.5 text-xs tabular-nums text-md-on-surface-variant whitespace-nowrap">
           <span>↑ <span className="text-md-on-surface">{bytes(stats.totalNetOut)}/s</span></span>
           <span>↓ <span className="text-md-on-surface">{bytes(stats.totalNetIn)}/s</span></span>
         </div>
       </div>
 
-      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex items-center justify-between gap-3">
-        <div>
-          <div className="text-xs font-medium leading-4 text-md-on-surface-variant">平均 CPU 负载</div>
-          <div className="text-xl sm:text-2xl font-semibold mt-1 leading-8 tabular-nums text-md-on-surface">
-            {stats.avgCpu}%
-          </div>
-          <div className="text-xs mt-1 text-md-on-surface-variant">
-            {stats.avgCpu > 60 ? '部分节点负载偏高' : '整体运行平稳'}
-          </div>
+      <div className="md-summary-card relative px-4 py-3 pr-14 sm:px-4 sm:py-3.5 sm:pr-14 flex flex-col">
+        <div className="text-xs font-medium leading-4 text-md-on-surface-variant">平均 CPU 负载</div>
+        <div className="text-xl sm:text-2xl font-semibold mt-1 leading-8 tabular-nums text-md-on-surface">
+          {stats.avgCpu}%
         </div>
-        <CircularRing pct={stats.avgCpu} />
+        <div className="text-xs mt-auto pt-1 text-md-on-surface-variant">
+          {stats.avgCpu > 60 ? '部分节点负载偏高' : '整体运行平稳'}
+        </div>
+        <div className="absolute right-4 top-1/2 -translate-y-1/2">
+          <CircularRing pct={stats.avgCpu} />
+        </div>
       </div>
 
-      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between">
+      <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col">
         <div className="text-xs font-medium leading-4 text-md-on-surface-variant">累计流量</div>
         <div className="text-xl sm:text-2xl font-semibold mt-1 leading-8 tabular-nums text-md-on-surface whitespace-nowrap">
           {bytes(totalTraffic)}
         </div>
-        <div className="flex items-center gap-2.5 mt-0.5 text-xs tabular-nums text-md-on-surface-variant whitespace-nowrap">
+        <div className="flex items-center gap-2.5 mt-auto pt-0.5 text-xs tabular-nums text-md-on-surface-variant whitespace-nowrap">
           <span>↑ <span className="text-md-on-surface">{bytes(stats.totalTrans)}</span></span>
           <span>↓ <span className="text-md-on-surface">{bytes(stats.totalRecv)}</span></span>
         </div>
