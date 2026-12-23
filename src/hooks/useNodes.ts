@@ -72,7 +72,6 @@ function emptyMeta(): NodeMeta {
     expireTime: '',
     trafficLimit: null,
     trafficUsed: 0,
-    trafficResetDay: 1,
   }
 }
 
@@ -106,7 +105,7 @@ function parseMeta(raw: Record<string, unknown>): NodeMeta {
     expireTime: raw.metadata_expire_time ? String(raw.metadata_expire_time) : '',
     trafficLimit: Number.isFinite(trafficLimitNum) && trafficLimitNum > 0 ? trafficLimitNum : null,
     trafficUsed: Number.isFinite(trafficUsedNum) && trafficUsedNum >= 0 ? trafficUsedNum : 0,
-    trafficResetDay: Number.isFinite(resetDayNum) && resetDayNum >= 1 && resetDayNum <= 31 ? resetDayNum : 1,
+    trafficResetDay: Number.isFinite(resetDayNum) && resetDayNum >= 1 && resetDayNum <= 31 ? resetDayNum : undefined,
   }
 }
 
