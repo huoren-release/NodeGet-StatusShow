@@ -200,7 +200,7 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
                   data={history}
                   dataKey="cpu"
                   label="CPU %"
-                  stroke="var(--md-primary)"
+                  stroke="var(--md-primary-strong)"
                   domain={[0, 100]}
                   format={pct}
                   isDark={isDark}
@@ -342,7 +342,7 @@ function Ring({ label, value, sub }: { label: string; value?: number; sub?: stri
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(100, value ?? 0))
   const hasValue = Number.isFinite(value)
-  const color = v >= 90 ? 'var(--md-error)' : v >= 70 ? 'var(--md-warn)' : 'var(--md-primary)'
+  const color = v >= 90 ? 'var(--md-error)' : v >= 70 ? 'var(--md-warn)' : 'var(--md-primary-strong)'
 
   return (
     <div className="flex flex-col items-center gap-2 min-w-0">

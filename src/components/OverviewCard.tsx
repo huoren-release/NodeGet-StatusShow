@@ -21,7 +21,7 @@ function CircularRing({ pct, size = 44 }: { pct: number; size?: number }) {
         r={r}
         fill="none"
         style={{
-          stroke: value > 70 ? 'var(--md-warn)' : 'var(--md-primary)',
+          stroke: value > 70 ? 'var(--md-warn)' : 'var(--md-primary-strong)',
           transition: 'stroke-dashoffset 450ms var(--md-ease)',
         }}
         strokeWidth="4.5"

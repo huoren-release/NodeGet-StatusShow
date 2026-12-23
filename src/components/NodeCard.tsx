@@ -106,7 +106,7 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
 
   const st = statusStyle(node.online)
   const cpu = u.cpu
-  const cpuFill = (cpu ?? 0) >= 70 ? 'var(--md-warn)' : 'var(--md-primary)'
+  const cpuFill = (cpu ?? 0) >= 70 ? 'var(--md-warn)' : 'var(--md-primary-strong)'
   const trafficMeta = hasLimit ? `${bytes(usedBytes)} / ${limitGb} GiB` : `${bytes(usedBytes)} / ∞`
 
   return (
@@ -178,7 +178,7 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
           <Metric
             label="流量"
             value={trafficPct}
-            fill="var(--md-primary)"
+            fill="var(--md-primary-strong)"
             meta={trafficMeta}
             overrideValueText={hasLimit ? undefined : '∞'}
             sub={resetDay ? `每月 ${resetDay} 号重置` : undefined}

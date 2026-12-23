@@ -108,7 +108,7 @@ export function NodeTable({ nodes, onOpen }: Props) {
 
 function CellBar({ value, hint }: { value: number | undefined; hint?: string | null }) {
   const pctVal = Math.max(0, Math.min(100, value ?? 0))
-  const fill = pctVal >= 90 ? 'var(--md-error)' : pctVal >= 70 ? 'var(--md-warn)' : 'var(--md-primary)'
+  const fill = pctVal >= 90 ? 'var(--md-error)' : pctVal >= 70 ? 'var(--md-warn)' : 'var(--md-primary-strong)'
   return (
     <div className="flex items-center gap-2 min-w-[120px]" title={hint || ''}>
       <div className="md-progress-track flex-1 h-2">
