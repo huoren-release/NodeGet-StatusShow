@@ -130,9 +130,12 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
               )}
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-semibold truncate text-md-on-surface" title={displayName(node)}>
-                {displayName(node)}
-              </h3>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Flag code={node.meta?.region} className="w-4 h-3 shrink-0 shadow-none" />
+                <h3 className="text-base font-semibold truncate text-md-on-surface" title={displayName(node)}>
+                  {displayName(node)}
+                </h3>
+              </div>
               <p className="text-xs truncate mt-0.5 text-md-on-surface-variant">
                 {[os, virt].filter(Boolean).join(' · ') || '—'}
               </p>
