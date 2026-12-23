@@ -295,10 +295,10 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
               </div>
             </Section>
 
+            <TrafficCycleSection meta={node.meta} />
+
             {hasCost(node.meta) && <CostSection meta={node.meta} />}
           </div>
-
-          <TrafficCycleSection meta={node.meta} />
         </div>
       </div>
     </div>
@@ -692,8 +692,7 @@ function TrafficCycleSection({ meta }: { meta: NodeMeta }) {
           : 'bg-md-ok'
 
   return (
-    <div className="mt-6">
-      <Section title="流量与周期">
+    <Section title="流量与周期">
         <div className="space-y-2 pt-1">
           <KV k="周期流量" v={hasLimit ? `${limitGb} GiB` : '∞'} />
           <KV k="重置日期" v={resetDay ? `每月 ${resetDay} 号` : '未设置'} />
@@ -717,8 +716,7 @@ function TrafficCycleSection({ meta }: { meta: NodeMeta }) {
             </div>
           )}
         </div>
-      </Section>
-    </div>
+    </Section>
   )
 }
 
