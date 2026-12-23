@@ -241,7 +241,11 @@ export function WorldMap({ nodes, onOpen }: Props) {
         const cur = liveRef.current
         const a2 = p.name || p.data?.name
         if (a2 && cur.byCountry.has(a2)) {
-          cur.setSelectedA2(a2)
+          // 再次点击已选中的国家取消选中
+          cur.setSelectedA2(prev => (prev === a2 ? null : a2))
+        } else {
+          // 点击没有节点的国家/空白区域都取消选中
+          cur.setSelectedA2(null)
         }
       })
 
