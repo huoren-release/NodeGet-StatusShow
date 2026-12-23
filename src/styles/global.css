@@ -8,24 +8,25 @@
     --md-ease: cubic-bezier(0.2, 0, 0, 1);
 
     /* MD3 Pink — Light (high contrast) */
-    --md-surface: #fff0f6;
+    --md-surface: #fdeef4;
     --md-surface-container-lowest: #ffffff;
-    --md-surface-container-low: #ffe3ee;
-    --md-surface-container: #fbd6e3;
-    --md-surface-container-high: #f4c3d5;
+    --md-surface-container-low: #ffe1ec;
+    --md-surface-container: #f9d3e2;
+    --md-surface-container-high: #f3bfd3;
     --md-on-surface: #160d11;
     --md-on-surface-variant: #4a3340;
-    --md-outline: #80606e;
-    --md-outline-variant: #e2b7c8;
-    --md-primary: #bd4379;
+    --md-outline: #805a6c;
+    --md-outline-variant: #ddb0c4;
+    --md-primary: #c95c8f;
+    --md-primary-strong: #a93e6b;
     --md-on-primary: #ffffff;
-    --md-primary-container: #ffd3e4;
+    --md-primary-container: #ffd0e2;
     --md-on-primary-container: #3a0019;
-    --md-secondary: #7a4a5f;
-    --md-secondary-container: #ffd3e4;
+    --md-secondary: #9a6a56;
+    --md-secondary-container: #ffc9de;
     --md-on-secondary-container: #261018;
-    --md-tertiary: #733560;
-    --md-tertiary-container: #f9c8e8;
+    --md-tertiary: #8e63b8;
+    --md-tertiary-container: #edd6fb;
     --md-on-tertiary-container: #300724;
     --md-ok: #1b6520;
     --md-ok-container: #c3f0be;
@@ -36,24 +37,24 @@
     --md-error: #b31414;
     --md-error-container: #ffc9c4;
     --md-on-error-container: #3b0002;
-    --md-card-border: rgba(120, 74, 92, 0.16);
-    --md-map-bg: #fbdde9;
-    --md-map-land: #eebdd1;
+    --md-card-border: rgba(150, 80, 108, 0.22);
+    --md-map-bg: #fbdce8;
+    --md-map-land: #f0bed3;
     --md-map-stroke: #fbdde9;
     --md-lat-ok: #16a34a;
     --md-lat-warn: #eab308;
     --md-lat-down: #dc2626;
-    --md-logo-bg: #ffd3e4;
+    --md-logo-bg: #ffd0e2;
     --md-logo-filter: brightness(0.62) saturate(1.15);
 
     /* Legacy design tokens mapped to MD3 */
-    --background: 335 100% 97%;
+    --background: 334 100% 96%;
     --foreground: 333 26% 7%;
     --card: 0 0% 100%;
     --card-foreground: 333 26% 7%;
     --popover: 335 42% 91%;
     --popover-foreground: 333 26% 7%;
-    --primary: 335 48% 50%;
+    --primary: 333 51% 57%;
     --primary-foreground: 0 0% 100%;
     --secondary: 335 42% 91%;
     --secondary-foreground: 333 26% 7%;
@@ -65,7 +66,7 @@
     --destructive-foreground: 0 0% 100%;
     --border: 337 19% 70%;
     --input: 337 19% 70%;
-    --ring: 335 48% 50%;
+    --ring: 333 51% 57%;
     --radius: 1.75rem;
   }
 
@@ -80,9 +81,10 @@
     --md-on-surface-variant: #dec7d0;
     --md-outline: #a8929b;
     --md-outline-variant: #614d56;
-    --md-primary: #ff9ec4;
+    --md-primary: #ffa3c7;
+    --md-primary-strong: #ffb7d2;
     --md-on-primary: #57032a;
-    --md-primary-container: #9c2354;
+    --md-primary-container: #8f2a53;
     --md-on-primary-container: #ffe0ea;
     --md-secondary: #e8c2cf;
     --md-secondary-container: #63424e;
@@ -324,7 +326,7 @@
 .md-chip.selected {
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
-  border-color: transparent;
+  border-color: color-mix(in srgb, var(--md-primary) 45%, transparent);
 }
 
 /* MD3 Segmented Button */
@@ -361,6 +363,7 @@
 .md-segmented button.active {
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-primary) 45%, transparent);
 }
 
 /* MD3 Search Pill */

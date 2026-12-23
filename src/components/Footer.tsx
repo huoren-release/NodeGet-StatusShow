@@ -35,7 +35,7 @@ export function Footer({
           href="https://nezha.wiki/"
           target="_blank"
           rel="noreferrer"
-          className="px-4 py-2 rounded-full font-semibold text-md-on-surface-variant hover:text-md-primary hover:bg-md-surface-container transition-colors"
+          className="px-4 py-2 rounded-full font-semibold text-md-on-surface-variant hover:text-[color:var(--md-primary-strong)] hover:bg-md-surface-container transition-colors"
         >
           {text || 'Powerd By Nezha'}
         </a>

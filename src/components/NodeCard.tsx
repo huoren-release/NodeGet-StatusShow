@@ -191,7 +191,7 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
             style={{ borderBottom: '1px solid var(--md-outline-variant)' }}
           >
             <div className="flex items-center justify-between gap-2 text-xs font-medium tabular-nums">
-              <span className="text-md-primary font-semibold whitespace-nowrap">实时速率</span>
+              <span className="font-semibold whitespace-nowrap" style={{ color: 'var(--md-primary-strong)' }}>实时速率</span>
               <span className="inline-flex items-center gap-2 whitespace-nowrap">
                 <span className="inline-flex items-center gap-1">
                   <ArrowUp className="h-3 w-3 text-md-on-surface-variant" />
