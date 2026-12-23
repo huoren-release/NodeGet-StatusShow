@@ -319,7 +319,7 @@ export function WorldMap({ nodes, onOpen }: Props) {
                   onClick={() => onOpen?.(n.uuid)}
                   className="md-map-row group cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <StatusDot online={n.online} />
                     {nodeRegion && <Flag code={nodeRegion} className="w-3.5 shrink-0" />}
                     {logo && (
