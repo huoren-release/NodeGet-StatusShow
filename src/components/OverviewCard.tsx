@@ -99,17 +99,13 @@ export function OverviewCard({ nodes }: Props) {
 
       <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between">
         <div className="text-xs font-medium text-md-on-surface-variant">实时速率</div>
-        <div className="text-xl sm:text-2xl font-semibold mt-1 tabular-nums text-md-primary">
-          {bytes(stats.totalNetIn + stats.totalNetOut)}/s
-        </div>
-        <div className="flex flex-col gap-0.5 mt-1.5 text-xs tabular-nums text-md-on-surface-variant">
-          <div className="flex items-center justify-between gap-2">
-            <span>↑ 上行</span>
-            <span className="text-md-on-surface">{bytes(stats.totalNetOut)}/s</span>
+        <div className="flex flex-col items-end mt-0.5">
+          <div className="text-xl sm:text-2xl font-semibold tabular-nums text-md-primary leading-tight whitespace-nowrap">
+            {bytes(stats.totalNetIn + stats.totalNetOut)}/s
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span>↓ 下行</span>
-            <span className="text-md-on-surface">{bytes(stats.totalNetIn)}/s</span>
+          <div className="flex items-center gap-2.5 mt-0.5 text-xs tabular-nums text-md-on-surface-variant whitespace-nowrap">
+            <span>↑ <span className="text-md-on-surface">{bytes(stats.totalNetOut)}/s</span></span>
+            <span>↓ <span className="text-md-on-surface">{bytes(stats.totalNetIn)}/s</span></span>
           </div>
         </div>
       </div>
@@ -129,17 +125,13 @@ export function OverviewCard({ nodes }: Props) {
 
       <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between">
         <div className="text-xs font-medium text-md-on-surface-variant">累计流量</div>
-        <div className="text-xl sm:text-2xl font-semibold mt-1 tabular-nums text-md-on-surface">
-          {bytes(totalTraffic)}
-        </div>
-        <div className="flex flex-col gap-0.5 mt-1.5 text-xs tabular-nums text-md-on-surface-variant">
-          <div className="flex items-center justify-between gap-2">
-            <span>↑ 上行</span>
-            <span className="text-md-on-surface">{bytes(stats.totalTrans)}</span>
+        <div className="flex flex-col items-end mt-0.5">
+          <div className="text-xl sm:text-2xl font-semibold tabular-nums text-md-on-surface leading-tight whitespace-nowrap">
+            {bytes(totalTraffic)}
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span>↓ 下行</span>
-            <span className="text-md-on-surface">{bytes(stats.totalRecv)}</span>
+          <div className="flex items-center gap-2.5 mt-0.5 text-xs tabular-nums text-md-on-surface-variant whitespace-nowrap">
+            <span>↑ <span className="text-md-on-surface">{bytes(stats.totalTrans)}</span></span>
+            <span>↓ <span className="text-md-on-surface">{bytes(stats.totalRecv)}</span></span>
           </div>
         </div>
       </div>
