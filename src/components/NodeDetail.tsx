@@ -297,6 +297,8 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
 
             {hasCost(node.meta) && <CostSection meta={node.meta} />}
           </div>
+
+          <TrafficCycleSection meta={node.meta} />
         </div>
       </div>
     </div>
@@ -644,6 +646,72 @@ function GlassBadge({ children, className }: { children: ReactNode; className?: 
     >
       {children}
     </span>
+  )
+}
+
+function TrafficCycleSection({ meta }: { meta: NodeMeta }) {
+  const limitGb = meta.trafficLimit
+  const hasLimit = typeof limitGb === 'number' && limitGb > 0
+  const limitBytes = hasLimit ? limitGb * 1024 * 1024 * 1024 : 0
+  const usedBytes = meta.trafficUsed ?? 0
+  const remainingBytes = hasLimit ? Math.max(0, limitBytes - usedBytes) : 0
+  const remainingPct = hasLimit ? Math.round((remainingBytes / limitBytes) * 100) : null
+  const resetDay = meta.trafficResetDay
+  const days = remainingDays(meta.expireTime)
+
+  let daysLabel: string
+  let daysClass = ''
+  if (days == null) daysLabel = '未设置'
+  else if (days < 0) {
+    daysLabel = `已过期 ${Math.abs(days)} 天`
+    daysClass = 'text-md-error'
+  } else if (days <= 7) {
+    daysLabel = `${days} 天`
+    daysClass = 'text-md-error'
+  } else if (days <= 30) {
+    daysLabel = `${days} 天`
+    daysClass = 'text-md-warn'
+  } else {
+    daysLabel = `${days} 天`
+  }
+
+  const barColor =
+    remainingPct == null
+      ? 'bg-md-outline'
+      : remainingPct <= 10
+        ? 'bg-md-error'
+        : remainingPct <= 30
+          ? 'bg-md-warn'
+          : 'bg-md-ok'
+
+  return (
+    <div className="mt-6">
+      <Section title="流量与周期">
+        <div className="space-y-2 pt-1">
+          <KV k="周期流量" v={hasLimit ? `${limitGb} GiB` : '∞'} />
+          <KV k="重置日期" v={resetDay ? `每月 ${resetDay} 号` : '未设置'} />
+          <KV
+            k="剩余天数"
+            v={<span className={cn(daysClass, 'font-semibold')}>{daysLabel}</span>}
+          />
+          <KV k="剩余流量" v={hasLimit ? bytes(remainingBytes) : '∞'} />
+
+          {hasLimit && remainingPct != null && (
+            <div className="mt-4 px-1">
+              <div className="md-progress-track">
+                <div
+                  className={cn('h-full rounded-full transition-all duration-500', barColor)}
+                  style={{ width: `${Math.max(0, Math.min(100, remainingPct))}%` }}
+                />
+              </div>
+              <div className="text-[10px] font-mono text-center text-md-on-surface-variant mt-2 font-normal">
+                流量剩余 {remainingPct}%
+              </div>
+            </div>
+          )}
+        </div>
+      </Section>
+    </div>
   )
 }
 
