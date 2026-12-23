@@ -244,7 +244,7 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
             onHoursChange={setTcpHours}
           />
           <LatencyBlock
-            title="ICMP Ping 延迟"
+            title="ICMP 延迟"
             rows={pingData}
             type="ping"
             loading={pingLoading}
