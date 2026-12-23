@@ -334,8 +334,10 @@ export function WorldMap({ nodes, onOpen }: Props) {
                       <div className="font-semibold text-xs text-md-on-surface truncate">
                         {displayName(n)}
                       </div>
-                      <div className="text-[10px] font-mono text-md-on-surface-variant mt-0.5 font-normal">
-                        CPU {pct(u.cpu)} · 内存 {pct(u.mem)} · 磁盘 {pct(u.disk)}
+                      <div className="text-[10px] font-mono text-md-on-surface-variant mt-0.5 font-normal flex flex-wrap gap-x-1.5">
+                        <span className="whitespace-nowrap">CPU {pct(u.cpu)} ·</span>
+                        <span className="whitespace-nowrap">内存 {pct(u.mem)} ·</span>
+                        <span className="whitespace-nowrap">磁盘 {pct(u.disk)}</span>
                       </div>
                     </div>
                   </div>
