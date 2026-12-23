@@ -308,7 +308,7 @@ export function WorldMap({ nodes, onOpen }: Props) {
             </div>
           </div>
 
-          <div className="space-y-1.5 max-h-64 overflow-y-auto overscroll-contain pr-0.5">
+          <div className="space-y-1.5">
             {activeEntry.nodes.map(n => {
               const u = deriveUsage(n)
               const logo = distroLogo(n)
