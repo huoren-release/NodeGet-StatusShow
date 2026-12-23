@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { X } from 'lucide-react'
 import {
   Area,
   AreaChart,
@@ -116,20 +116,20 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6 select-none">
       <div className="md-scrim absolute inset-0" onClick={onClose} aria-hidden="true" />
       <div
-        className="md-dialog relative w-full sm:max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="md-detail-dialog md-dialog relative w-full sm:max-w-4xl max-h-[100dvh] sm:max-h-[92dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"
         aria-label={displayName(node)}
       >
         <div className="flex items-start gap-3 px-4 sm:px-6 pt-4 sm:pt-5 pb-4 border-b border-md-outline-variant/60 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="md-icon-btn shrink-0 mt-0.5"
-            aria-label="关闭"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
+          {logo && (
+            <div
+              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 mt-0.5"
+              style={{ background: 'var(--md-surface-container)' }}
+            >
+              <img src={logo} alt="" className="w-6 h-6 object-contain" loading="lazy" />
+            </div>
+          )}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-md-on-surface truncate">
@@ -159,14 +159,14 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
             </div>
             <p className="text-xs font-mono text-md-on-surface-variant mt-1 truncate">{node.uuid}</p>
           </div>
-          {logo && (
-            <div
-              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
-              style={{ background: 'var(--md-surface-container)' }}
-            >
-              <img src={logo} alt="" className="w-6 h-6 object-contain" loading="lazy" />
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="md-icon-btn shrink-0 mt-0.5"
+            aria-label="关闭"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 space-y-5">
