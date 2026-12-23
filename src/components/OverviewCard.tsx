@@ -99,7 +99,7 @@ export function OverviewCard({ nodes }: Props) {
 
       <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between">
         <div className="text-xs font-medium text-md-on-surface-variant">实时速率</div>
-        <div className="flex flex-col items-end mt-0.5">
+        <div className="flex flex-col items-start mt-0.5">
           <div className="text-xl sm:text-2xl font-semibold tabular-nums text-md-primary leading-tight whitespace-nowrap">
             {bytes(stats.totalNetIn + stats.totalNetOut)}/s
           </div>
@@ -125,7 +125,7 @@ export function OverviewCard({ nodes }: Props) {
 
       <div className="md-summary-card px-4 py-3 sm:px-4 sm:py-3.5 flex flex-col justify-between">
         <div className="text-xs font-medium text-md-on-surface-variant">累计流量</div>
-        <div className="flex flex-col items-end mt-0.5">
+        <div className="flex flex-col items-start mt-0.5">
           <div className="text-xl sm:text-2xl font-semibold tabular-nums text-md-on-surface leading-tight whitespace-nowrap">
             {bytes(totalTraffic)}
           </div>
