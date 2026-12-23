@@ -657,22 +657,29 @@ function TrafficCycleSection({ meta }: { meta: NodeMeta }) {
   const remainingBytes = hasLimit ? Math.max(0, limitBytes - usedBytes) : 0
   const remainingPct = hasLimit ? Math.round((remainingBytes / limitBytes) * 100) : null
   const resetDay = meta.trafficResetDay
-  const days = remainingDays(meta.expireTime)
+
+  let days: number | null = null
+  if (resetDay) {
+    const now = new Date()
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const makeDate = (year: number, month: number) => {
+      const lastDay = new Date(year, month + 1, 0).getDate()
+      return new Date(year, month, Math.min(resetDay, lastDay))
+    }
+    let target = makeDate(today.getFullYear(), today.getMonth())
+    if (target.getTime() <= today.getTime()) {
+      target = makeDate(today.getFullYear(), today.getMonth() + 1)
+    }
+    days = Math.round((target.getTime() - today.getTime()) / 86400000)
+  }
 
   let daysLabel: string
   let daysClass = ''
   if (days == null) daysLabel = '未设置'
-  else if (days < 0) {
-    daysLabel = `已过期 ${Math.abs(days)} 天`
-    daysClass = 'text-md-error'
-  } else if (days <= 7) {
+  else {
     daysLabel = `${days} 天`
-    daysClass = 'text-md-error'
-  } else if (days <= 30) {
-    daysLabel = `${days} 天`
-    daysClass = 'text-md-warn'
-  } else {
-    daysLabel = `${days} 天`
+    if (days <= 3) daysClass = 'text-md-error'
+    else if (days <= 7) daysClass = 'text-md-warn'
   }
 
   const barColor =
