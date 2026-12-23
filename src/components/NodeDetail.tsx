@@ -116,7 +116,7 @@ export function NodeDetail({ node, onClose, showSource, pool }: Props) {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-6 select-none">
       <div className="md-scrim absolute inset-0" onClick={onClose} aria-hidden="true" />
       <div
-        className="md-detail-dialog md-dialog relative w-full sm:max-w-4xl max-h-[100dvh] sm:max-h-[92dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="md-detail-dialog md-dialog relative w-full sm:max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"
         aria-label={displayName(node)}
