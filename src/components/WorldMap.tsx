@@ -330,7 +330,7 @@ export function WorldMap({ nodes, onOpen }: Props) {
                         loading="lazy"
                       />
                     )}
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="font-semibold text-xs text-md-on-surface truncate">
                         {displayName(n)}
                       </div>
