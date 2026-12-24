@@ -14,6 +14,7 @@ export interface NodeMeta {
   trafficLimit?: number | null
   trafficUsed?: number
   trafficResetDay?: number
+  trafficPeriod?: string
 }
 
 export interface StaticSystem {

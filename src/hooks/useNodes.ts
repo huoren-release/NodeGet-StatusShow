@@ -52,6 +52,7 @@ const META_KEYS = [
   'metadata_traffic_limit',
   'metadata_traffic_used',
   'metadata_traffic_reset_day',
+  'metadata_traffic_period',
 ]
 const DYN_INTERVAL_MS = 2000
 const HISTORY_LIMIT = 60
@@ -89,6 +90,7 @@ function parseMeta(raw: Record<string, unknown>): NodeMeta {
   const trafficLimitNum = Number(raw.metadata_traffic_limit)
   const trafficUsedNum = Number(raw.metadata_traffic_used)
   const resetDayNum = Number(raw.metadata_traffic_reset_day)
+  const trafficPeriod = raw.metadata_traffic_period ? String(raw.metadata_traffic_period).trim().toLowerCase() : undefined
 
   return {
     name: raw.metadata_name ? String(raw.metadata_name) : '',
@@ -106,6 +108,7 @@ function parseMeta(raw: Record<string, unknown>): NodeMeta {
     trafficLimit: Number.isFinite(trafficLimitNum) && trafficLimitNum > 0 ? trafficLimitNum : null,
     trafficUsed: Number.isFinite(trafficUsedNum) && trafficUsedNum >= 0 ? trafficUsedNum : 0,
     trafficResetDay: Number.isFinite(resetDayNum) && resetDayNum >= 1 && resetDayNum <= 31 ? resetDayNum : undefined,
+    trafficPeriod: trafficPeriod || undefined,
   }
 }
 

@@ -657,9 +657,12 @@ function TrafficCycleSection({ meta }: { meta: NodeMeta }) {
   const remainingBytes = hasLimit ? Math.max(0, limitBytes - usedBytes) : 0
   const remainingPct = hasLimit ? Math.round((remainingBytes / limitBytes) * 100) : null
   const resetDay = meta.trafficResetDay
+  const neverReset = meta.trafficPeriod === 'never'
 
   let days: number | null = null
-  if (resetDay) {
+  if (neverReset) {
+    days = null
+  } else if (resetDay) {
     const now = new Date()
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
     const makeDate = (year: number, month: number) => {
@@ -675,7 +678,8 @@ function TrafficCycleSection({ meta }: { meta: NodeMeta }) {
 
   let daysLabel: string
   let daysClass = ''
-  if (days == null) daysLabel = '未设置'
+  if (neverReset) daysLabel = '—'
+  else if (days == null) daysLabel = '未设置'
   else {
     daysLabel = `${days} 天`
     if (days <= 3) daysClass = 'text-md-error'
@@ -695,7 +699,7 @@ function TrafficCycleSection({ meta }: { meta: NodeMeta }) {
     <Section title="流量与周期">
         <div className="space-y-2 pt-1">
           <KV k="周期流量" v={hasLimit ? `${limitGb} GiB` : '∞'} />
-          <KV k="重置日期" v={resetDay ? `每月 ${resetDay} 号` : '未设置'} />
+          <KV k="重置日期" v={neverReset ? '不重置' : resetDay ? `每月 ${resetDay} 号` : '未设置'} />
           <KV
             k="剩余天数"
             v={<span className={cn(daysClass, 'font-semibold')}>{daysLabel}</span>}

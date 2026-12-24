@@ -99,6 +99,8 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
   const limitGb = node.meta?.trafficLimit
   const usedBytes = node.meta?.trafficUsed ?? 0
   const resetDay = node.meta?.trafficResetDay
+  const trafficPeriod = node.meta?.trafficPeriod
+  const neverReset = trafficPeriod === 'never'
 
   const hasLimit = typeof limitGb === 'number' && limitGb > 0
   const limitBytes = hasLimit ? limitGb * 1024 * 1024 * 1024 : 0
@@ -184,7 +186,7 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
             fill="var(--md-primary-strong)"
             meta={trafficMeta}
             overrideValueText={hasLimit ? undefined : '∞'}
-            sub={resetDay ? `每月 ${resetDay} 号重置` : undefined}
+            sub={neverReset ? '不重置' : resetDay ? `每月 ${resetDay} 号重置` : undefined}
           />
         </div>
 
