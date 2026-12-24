@@ -12,27 +12,6 @@ interface Props {
   onSort: (v: Sort) => void
 }
 
-function ChickenIcon({ className = 'w-5 h-5' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M12 3c-1 0-1.5.8-1.5 1.5 0 .2.05.5.15.7-.7.2-1.15.8-1.15 1.5 0 .2.05.5.15.7-.8.2-1.35.9-1.35 1.7 0 .3.1.6.25.9" />
-      <path d="M14.5 7.5C16.5 7.5 18 9 18 11c0 .8-.3 1.6-.7 2.2C18.2 14.5 19 16.2 19 18c0 1.7-1.3 3-3 3H8c-2.8 0-5-2.2-5-5 0-3.2 2.3-5.9 5.4-6.4C8.7 8.5 10.4 7.5 12.5 7.5h2z" />
-      <path d="M18 10l3.5 1.2-3.5 1.2" />
-      <circle cx="14" cy="10.5" r="0.8" fill="currentColor" />
-      <path d="M10 14c1.8 0 3.2 1.3 3.5 3" />
-      <path d="M9 21v2m0 0l-1.2.8M9 23l1.2.8M14 21v2m0 0l-1.2.8M14 23l1.2.8" />
-    </svg>
-  )
-}
-
 export function Navbar({ siteName, logo, query, onQuery, sort, onSort }: Props) {
   const searchInput = (
     <>
@@ -89,17 +68,6 @@ export function Navbar({ siteName, logo, query, onQuery, sort, onSort }: Props) 
           <div className="hidden md:flex items-center gap-2 md-search h-10 px-3.5 w-64">
             {searchInput}
           </div>
-
-          <a
-            href="https://alice.123906.xyz/chicken/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="md-icon-btn"
-            title="进入小鸡列表"
-            aria-label="进入小鸡列表"
-          >
-            <ChickenIcon className="h-5 w-5" />
-          </a>
 
           <SortMenu value={sort} onChange={onSort} />
           <ThemeToggle />
