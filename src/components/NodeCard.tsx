@@ -100,6 +100,9 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
   const usedBytes = node.meta?.trafficUsed ?? 0
   const resetDay = node.meta?.trafficResetDay
   const trafficPeriod = node.meta?.trafficPeriod
+  const cpuInfo = node.static?.cpu
+  const cores =
+    cpuInfo?.logical_cores ?? cpuInfo?.physical_cores ?? cpuInfo?.per_core?.length ?? undefined
   const neverReset = trafficPeriod === 'never'
 
   const hasLimit = typeof limitGb === 'number' && limitGb > 0
@@ -164,7 +167,7 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
             fill={cpuFill}
             meta={
               node.dynamic?.load_one != null
-                ? `Load ${node.dynamic.load_one.toFixed(2)}`
+                ? `${cores != null ? `${cores}核/` : ''}load${node.dynamic.load_one.toFixed(2)}`
                 : undefined
             }
           />
@@ -295,12 +298,16 @@ function Metric({
   return (
     <div>
       <div className="flex items-center justify-between gap-2 text-xs mb-1.5 tabular-nums">
-        <span className="inline-flex items-baseline gap-1.5 min-w-0 shrink-0">
-          <span className="font-medium text-md-on-surface-variant">{label}</span>
-          <span className="text-md-outline-variant">•</span>
-          <strong className="text-md-on-surface">{overrideValueText ?? pct(value)}</strong>
+        <span className="inline-flex items-baseline gap-1.5 min-w-0">
+          <span className="font-medium text-md-on-surface-variant shrink-0">{label}</span>
+          {meta && (
+            <>
+              <span className="text-md-outline-variant shrink-0">•</span>
+              <span className="min-w-0 truncate text-md-on-surface-variant">{meta}</span>
+            </>
+          )}
         </span>
-        {meta && <span className="min-w-0 truncate text-right text-md-on-surface-variant">{meta}</span>}
+        <strong className="shrink-0 text-md-on-surface">{overrideValueText ?? pct(value)}</strong>
       </div>
       <div className="md-progress-track">
         <div className="md-progress-fill" style={{ width: `${pctVal}%`, background: fill }} />
