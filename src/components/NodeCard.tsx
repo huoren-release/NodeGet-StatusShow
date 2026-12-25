@@ -167,7 +167,7 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
             fill={cpuFill}
             meta={
               node.dynamic?.load_one != null
-                ? `${cores != null ? `${cores}核/` : ''}load${node.dynamic.load_one.toFixed(2)}`
+                ? `load${node.dynamic.load_one.toFixed(2)}${cores != null ? `/${cores}核` : ''}`
                 : undefined
             }
           />
