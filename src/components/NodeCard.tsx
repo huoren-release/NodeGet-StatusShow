@@ -241,11 +241,11 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
                 className="md-ping-tile rounded-xl px-2.5 py-1.5 flex items-center gap-[0.7em] text-[clamp(8px,2.6vw,11px)]"
               >
                 <span className="font-semibold text-md-on-surface w-[2.6em] shrink-0">{carrier}</span>
-                <span className="flex items-center gap-[0.18em] flex-1 min-w-0 overflow-hidden">
+                <span className="flex items-center gap-[0.15em] flex-1 min-w-0 overflow-hidden">
                   {dots.map((d, i) => (
                     <i
                       key={i}
-                      className="inline-block w-[0.73em] h-[0.73em] rounded-full shrink-0"
+                      className="inline-block w-[0.7em] h-[0.7em] rounded-full shrink-0"
                       style={{ background: DOT_COLORS[d] }}
                     />
                   ))}
