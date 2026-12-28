@@ -241,7 +241,7 @@ export function NodeCard({ node, pool }: { node: Node; pool: BackendPool | null 
                 className="md-ping-tile rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-[11px]"
               >
                 <span className="font-semibold text-md-on-surface w-7 shrink-0">{carrier}</span>
-                <span className="flex items-center gap-[2px] flex-1 min-w-0">
+                <span className="flex items-center gap-[2px] flex-1 min-w-0 overflow-hidden">
                   {dots.map((d, i) => (
                     <i
                       key={i}
