@@ -29,7 +29,7 @@ export function Footer({
     : `${repo}/releases`
 
   return (
-    <footer className="relative z-10 w-full max-w-7xl mx-auto pt-2 pb-0">
+    <footer className="relative z-10 w-full max-w-[1560px] mx-auto pt-2 pb-0">
       <div className="flex items-center justify-between gap-3 text-xs">
         <a
           href="https://nezha.wiki/"

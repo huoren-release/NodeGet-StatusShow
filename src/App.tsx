@@ -199,7 +199,7 @@ export function App() {
         onSort={setSort}
       />
 
-      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 pb-16 flex flex-col gap-5">
+      <main className="max-w-[1560px] w-full mx-auto px-4 sm:px-6 pb-16 flex flex-col gap-5">
         {!empty && <OverviewCard nodes={rawNodeList} />}
 
         {!empty && (
@@ -230,7 +230,10 @@ export function App() {
         )}
 
         {!empty && view === 'cards' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+          <div
+            className="grid gap-4 sm:gap-5"
+            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 344px), 1fr))' }}
+          >
             {list.map(n => (
               <NodeCard key={n.uuid} node={n} pool={pool} />
             ))}
